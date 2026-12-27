@@ -1,10 +1,10 @@
 # 工作交接说明 · 淘金者 LODE RUNNER — Apple II 单屏致敬版
 
-> 生成时间：2026-12-26 23:07 (GMT+8) · 最后更新：2026-12-27 18:15 (GMT+8) · 供下一位接手的 AI 快速恢复上下文。
+> 生成时间：2026-12-26 23:07 (GMT+8) · 最后更新：2026-12-27 18:45 (GMT+8) · 供下一位接手的 AI 快速恢复上下文。
 > 工作区根目录：`D:/workboddy/2026-12-26-21-27-19/`
 > 全部沟通使用**简体中文**；技术术语、代码标识符保留原文。
 
-> **当前状态（最新）**：**2.5 版已完成并上线 GitHub Pages**——按用户第 075 关截图反馈，彻底修复「从梯子两侧往下跳时，爬梯警察仍能抓到主角」：2.1 的旧规则只排除 `fallL / fallR` 下落帧，落地瞬间 `stop` 或起步 `left / right` 帧仍会被相邻列爬梯守卫按像素距离误抓。2.5 改为按格判定——**只要守卫在爬梯（`state === 'updown'` 或身处 `H` 梯格），就绝不抓不同列（`g.x !== r.x`）的主角**，覆盖下跳/下落/擦身/落地/起步全部状态；同一梯子列与离开梯子后的碰撞判定不变。`node tests/engine.test.js` **35 项全过**（含 2700 种状态/偏移矩阵 + 实机下落模拟），CDP 2.5 专项 5 项断言（源码/单文件/GitHub Pages 各一遍）全过、0 报错，旧回归全部 0 报错。标题 `VER 2.5`；在线链接见 6.2 节。快照：`versions/1.0/`～`2.5/`（对应 zip 同目录）。历史修复见 **第 9 节 9.0.3（2.2）/ 9.0.4（2.3）/ 9.0.5（2.4）/ 9.0.6（2.5）**。
+> **当前状态（最新，今日收工）**：**2.5 版最终定版并已上线 GitHub Pages**（版本号保持 `VER 2.5`，含 2.5 / 2.6 全部补充修复）——① 爬梯守卫绝不抓从梯子两侧下落 / 半路往外跳的主角：2.5 按格判定「爬梯守卫不抓不同列主角」，2.6 追加 `fallGrace = 0.28s` 与「守卫刚横迈出梯格、身体仍贴梯（`g.x±1` 为 H）时，主角下落窗口内一律不抓」；② 守卫带宝箱掉进陷阱时宝箱 **100%** 顶到守卫头顶（根因 `goldTimer === 0` 时 `_dropGoldAt` 先把金块丢进洞口），头顶也是洞口时合拢仍按已吃夹没（兼容 2.3）。`node tests/engine.test.js` **38 项全过**，CDP `cdp_v26 / cdp_v26_gold / cdp_v25 / cdp_v24 / cdp_v22` 等源码与单文件版全部 0 报错，线上 Pages 已验证。`versions/2.5/` 与 `versions/lode-runner-2.5.zip` 已同步为最终定版。在线链接见 6.2 节；详细修复见 **第 9 节 9.0.3（2.2）/ 9.0.4（2.3）/ 9.0.5（2.4）/ 9.0.6（2.5）/ 9.0.7（2.5 收尾补充修复，已上传）**。
 
 ---
 
@@ -30,7 +30,8 @@
 11. **2.2 需求（截图反馈）**：① 实心墙砖贴图超出自身格范围、会画到黑格里；② 每次过关后不该出现 `Game Over` 字样，应出现庆祝字样（如 `Congratulation`）；③ 版本号与制作人「云雾」放到标题画面右下角；④ 增加隐藏**秘籍模式**（`上上下下左右左右 B A B A` 进入，包含穿过敌人 / 碰到自动弹开 / 瞬间移动 / 穿墙 / 凿开非常大的洞等，发挥想象力）；⑤ 被玩家挖的洞夹死的守卫如果带着宝物，宝物应被墙砖夹消失并按**已被玩家吃掉**判定，不能留在墙砖里。
 12. **2.3 需求（截图反馈）**：「这个 bug 没修复，砖块儿（金块）如果被警察带到这个我打开的洞里，那它就应该自动出现在警察的头顶，如果他头顶也是被我打开的洞，在这个洞关闭的时候，把砖块儿自动就要夹没。不能让砖块被洞关闭的时候还留在这个墙里头。修改好后尝试上传制作分享链接」→ 已修复并重新生成分享链接。
 13. **2.4 需求（截图反馈）**：① 「这个打一个砖块儿，然后从开始打到它复原的时间再延长 2 秒。否则这一关过不去，你看左上角这块儿，我打了砖块儿以后绕一圈拿到宝物，再出来的时候，砖块儿已经合拢了，这个砖块儿合拢的时间应该正好在我出来以后一瞬间合拢。」② 「你在 GitHub 仓库里放一个单机网页版。在仓库里浏览时可以直接点开玩。」→ ①② 均已完成，版本号 `VER 2.4`，线上同步至 GitHub Pages。
-14. **2.5 需求（截图反馈，当前最新）**：「再检查一下，从梯子两侧往下跳的时候，有时候这个梯子上的警察还是能抓到这个主角。设计成完全不能够，警察不能够在爬梯子的时候抓到从梯子两侧往下跳的主角。截图的这一关又出现了这个问题，一定要把这个解决好。然后你再自己测试一下」（附第 075 关截图：主角在左侧长梯旁下落、梯子上的橙衣守卫与其擦身）→ 已完成，版本号 `VER 2.5`，35 项单测 + CDP 2700 种组合全过，线上同步。
+14. **2.5 需求（截图反馈）**：「再检查一下，从梯子两侧往下跳的时候，有时候这个梯子上的警察还是能抓到这个主角。设计成完全不能够，警察不能够在爬梯子的时候抓到从梯子两侧往下跳的主角。截图的这一关又出现了这个问题，一定要把这个解决好。然后你再自己测试一下」（附第 075 关截图）→ 已完成，版本号 `VER 2.5`，35 项单测 + CDP 2700 种组合全过。
+15. **2.5 收尾补充需求（截图反馈，当前最新）**：① 「那个最新的 2.5 版我还是测试出了这个问题，还在同一关同一个位置……主角可以从爬梯的半路就往外跳……版本号不变先不要上传，等完全解决了问题再上传」→ 已查明守卫横迈半步仍贴梯的根因并修复，本地验证通过后按指令暂未上传；② 「还有一个 bug，警察掉到主角挖的陷阱里时，如果警察身上有宝箱，宝箱必须 100% 出现在警察头顶。现在有几率宝箱出现在陷坑里。解决好这个 bug。测试通过后，上传版本到 GitHub，并做 handoff 记录，结束今天工作」→ `_dropGoldAt` 禁止掉进洞口、`_dropGoldTrapped` 100% 顶到头顶；38 项单测 + 全部 CDP 通过后已上传 GitHub Pages，版本号保持 `VER 2.5`。
 
 ---
 
@@ -43,7 +44,7 @@
 | 原版音效 | ✅ | WebAudio 实时合成 `born/dead/dig/down/fall/getGold/goldFinish/pass/trap/reborn/ending`；2.2 新增秘籍音效 `cheat/cheatOff/bounce/teleport/cheatGold` |
 | 原版速度 + 手动调速 | ✅ | 默认 1X 原版，5 档 0.61×~1.52×，实时生效并存档 |
 | 梯子侧跳碰撞修复 | ✅ | 按原版 `checkCollision` 四邻格规则，排除对角格误抓 |
-| 自包含单文件网页版 | ✅ | `lode-runner-apple2.html`（2.5 版 590,662 字节，由 `tools/build_single.py` 生成），零外部依赖，file:// 双击可玩；已同步至 GitHub Pages，仓库右侧 **Website** 直接指向单文件版，浏览仓库时可一键打开游玩 |
+| 自包含单文件网页版 | ✅ | `lode-runner-apple2.html`（2.5 最终版 592,435 字节，由 `tools/build_single.py` 生成），零外部依赖，file:// 双击可玩；已同步至 GitHub Pages，仓库右侧 **Website** 直接指向单文件版，浏览仓库时可一键打开游玩 |
 | 在线分享链接 | ✅ 长期固定 | GitHub Pages `https://yunwu999.github.io/lode-runner-apple2/`、单机网页版直链 `https://yunwu999.github.io/lode-runner-apple2/lode-runner-apple2.html`，见 6.2 节；Cloudflare 临时隧道 `https://stake-deposit-invoice-begun.trycloudflare.com/` 仍为 2.3 版且随会话失效 |
 | 1.0 版冻结备份 | ✅ | `versions/1.0/`（完整源码 + 单文件版 + 测试，1.1M）与 `versions/lode-runner-1.0.zip`（301,810 字节） |
 | 2.0 三条 bug 修复 | ✅ | 困坑停留 2.87s、挖洞 11 步帧序列、开场等待按键 + 主角慢速闪烁；快照 `versions/2.0/` 与 `versions/lode-runner-2.0.zip` |
@@ -55,7 +56,7 @@
 | **2.4 洞口时长 +2 秒** | ✅ | `HOLE_OPEN_TIME` 4.0→6.0（总时长约 6.93 秒），`VER 2.4`；33 项测试全过，CDP 2.4 专项 7 项全过，详见 9.0.5 |
 | **2.4 版定版备份** | ✅ | `versions/2.4/` 与 `versions/lode-runner-2.4.zip`（357,745 字节） |
 | **2.5 爬梯守卫碰撞修复** | ✅ | 爬梯守卫绝不抓不同列主角（全状态），35 项测试全过，CDP 2.5 专项 5 项全过，详见 9.0.6 |
-| **2.5 版定版备份** | ✅ | `versions/2.5/` 与 `versions/lode-runner-2.5.zip`（361,194 字节） |
+| **2.5 版定版备份（最终）** | ✅ | `versions/2.5/` 与 `versions/lode-runner-2.5.zip`（含 9.0.7 全部补充修复，字节数见 9.0.7） |
 
 ---
 
@@ -72,12 +73,12 @@
 | `render.js` | 280×192 画布渲染：字符点阵精灵（内联 `const DATA = {...}`）、洞口动画、HUD 字形、橙色 `CONGRATULATIONS` 过关横幅（`BANNER_TEXT/BANNER_W/BANNER_H`）、圆形擦除、选关静态预览；暴露 `window.LodeRender` |
 | `audio.js` | WebAudio 实时音效合成，`window.LodeAudio.Sound`（2.2 新增 `cheat / cheatOff / bounce / teleport / cheatGold`） |
 | `main.js` | 界面状态机、输入、存档（`localStorage` 键 `lode_runner_apple2_v1`）、固定步长主循环、调速、全屏；2.2 新增秘籍序列检测（`CHEAT_KEYMAP` / `cheatSeqBuf` / `cheatState`，不写存档）、`openCheatPanel/closeCheatPanel/refreshCheatUI`、秘籍快捷键 `C / T / G` 与面板数字键 `1-6` |
-| `lode-runner-apple2.html` | **可分享的单文件版**：由 `python tools/build_single.py` 生成（2.5 版 590,662 字节），内联 5 个 JS + CSS + 字体 base64 + favicon data URI，**不含 analytics 标签**（离线分享用，零网络请求）；`dist-surge/index.html` 为其副本；已推送到 GitHub Pages 并作为仓库 Website 直开入口 |
+| `lode-runner-apple2.html` | **可分享的单文件版**：由 `python tools/build_single.py` 生成（2.5 最终版 592,435 字节），内联 5 个 JS + CSS + 字体 base64 + favicon data URI，**不含 analytics 标签**（离线分享用，零网络请求）；`dist-surge/index.html` 为其副本；已推送到 GitHub Pages 并作为仓库 Website 直开入口 |
 | `tools/build_single.py` | 单文件版打包脚本（已用 1.0 源码验证可逐字节复现旧文件）；修改源码后运行即可同步单文件版 |
 | `README.md` | 使用说明、操作、速度档位、2.0/2.1/2.2 更新说明、关卡来源、技术结构与测试说明 |
 | `HANDOFF.md` | 本交接说明 |
 | `assets/favicon.svg`、`assets/fonts/` | 站点图标、Press Start 2P 字体与 OFL 许可 |
-| `tests/engine.test.js` | 35 项 Node 引擎测试（含 3 项 2.0 回归 + 1 项 2.1 回归 + 9 项 2.2 回归：被埋携金、秘籍序列、穿敌/弹开/穿墙/大洞/冻结/瞬移/吸金 + 2 项 2.3 回归：头顶洞口合拢夹金、掉进洞口的金块合拢夹金 + 2 项 2.5 回归：2700 种状态/偏移矩阵 + 梯子两侧下落实机模拟） |
+| `tests/engine.test.js` | 38 项 Node 引擎测试（含 3 项 2.0 回归 + 1 项 2.1 回归 + 9 项 2.2 回归 + 2 项 2.3 回归 + 2 项 2.5 回归 + 4 项 2.6 回归：真实第 075 关守卫横迈半步、26 种 `goldTimer` 宝箱 100% 头顶、头顶洞口合拢夹金兼容） |
 | `.workbuddy-ai/memory/2026-12-26.md`、`2026-12-27.md` | 当日工作日志（追加式） |
 | `versions/1.0/` | **1.0 冻结版完整源码快照**（12-26 23:32 生成），含 `index.html`、`style.css`、`levels.js`、`engine.js`、`render.js`、`audio.js`、`main.js`、`lode-runner-apple2.html`、`README.md`、`assets/`、`tests/` |
 | `versions/lode-runner-1.0.zip` | 1.0 冻结版压缩包（301,810 字节），便于分享或直接回滚 |
@@ -343,6 +344,22 @@ CDP 实测：`C:/Users/jjian/AppData/Local/Temp/cdp_v22.mjs`（源码 http 版�
 | 测试 | `node tests/engine.test.js` 新增 2 项（共 **35 项全过**）：`2.5 爬梯守卫绝不抓相邻列主角：覆盖所有主角状态与像素偏移`（10 状态 × 相邻两列 × 3 行 × 5 主角 ox × 3 主角 oy × 3 守卫 ox = 2700 组合，另验证同梯子列下落到守卫仍死、离梯守卫相邻仍死）；`2.5 梯子两侧下落实机模拟：与爬梯守卫擦身而过并落地全程不死`（180 帧逐帧推进 + 守卫沿梯缓慢上爬） |
 | CDP | `cdp_v25.mjs`（local / single / pages 三模式）各 5 项断言全过、0 报错：标题 `VER 2.5 · 制作人 云雾`；加载真实关卡 PROFESSIONAL #75，守卫置于左梯 x=2、主角从 x=3 下落经过守卫行并平稳落到 y=14，全程 0 `die` 事件；2700 组合逐格判定 0 抓捕；守卫离梯后相邻接触仍致命。旧脚本 `cdp_v24`（版本断言改 2.5）、`cdp_v22`（改 2.5）、`cdp_v22_single`、`cdp_v21`、`cdp_v2`、`cdp_e2e`、`cdp_single` 全部复跑 0 报错 |
 | 同步 | `index.html`（`VER 2.5`）、`engine.js`、`tests/engine.test.js`、单文件版 `lode-runner-apple2.html`（590,662 字节）与 `dist-surge/index.html`、`README.md`、本文件、`versions/2.5/` 与 `versions/lode-runner-2.5.zip`、GitHub Pages 线上版本 |
+
+### 9.0.7 2.5 收尾补充修复（2026-12-27 18:45，✅ 已全部验证并上传 GitHub Pages，版本号保持 `VER 2.5`）
+
+> 用户原话①：「那个最新的 2.5 版我还是测试出了这个问题，还在同一关同一个位置，你好好的测设定一下，就让他这个在警卫在爬梯的时候完全不能够判定抓到周围下落的人。这个主角可以从爬梯的半路就往外跳，跳下来的过程中，这个警察抓到他也是不可以的，只要是在下落过程中，他旁边爬梯的警察就不能把他抓住。版本号不变先不要上传，等完全解决了问题再上传。」
+> 用户原话②：「还有一个 bug，警察掉到主角挖的陷阱里时，如果警察身上有宝箱，宝箱必须 100% 出现在警察头顶。现在有几率宝箱出现在陷坑里。解决好这个 bug。测试通过后，上传版本到 GitHub，并做 handoff 记录，结束今天工作」（版本号保持 `VER 2.5`）
+
+| 项 | 内容 |
+| --- | --- |
+| 根因 | 9.0.6 只豁免了守卫身处 `H` 梯格或 `updown` 的情况。在真实 PROFESSIONAL #75 中复现发现：守卫爬到左梯 x=2 的 y=7~8 后，AI 会**横迈半步到 x=3（`g.state='right'`、`g.ox=-0.44`、脚下 `tile` 已是空格）**，身体仍压在梯子竖杆上；此时主角正在 x=3 下落（`fallR`、`oy=0.44~0.48`），像素距离 dx≈0.44、dy≈0.48 < 0.62，`guardOnLadder` 已为 false → 仍被抓 |
+| 修复 | `engine.js`：① 新增常量 `FALL_GRACE = 0.28`，`runner` 新增 `fallGrace` 字段，`update(dt)` 递减；`_runnerTick` 在每次进入下落分支以及从 `H` 梯格横跳离开（`left/right`）时刷新 `fallGrace`；② `_detectCollision` 在 2.5 规则后追加：`const guardTouchingLadder = guardOnLadder \|\| tile(g.x-1,g.y)==='H' \|\| tile(g.x+1,g.y)==='H'; const runnerFalling = state is fallL/fallR \|\| fallGrace>0; if (runnerFalling && guardTouchingLadder && !guardOnLadder) continue;`。即守卫刚离开梯格但身体仍贴梯时，主角在下落 / 从梯子半路往外跳的全程都抓不到；主角落地站稳或守卫彻底离梯后恢复正常碰撞，同梯列落向守卫仍致命 |
+| 宝箱留坑根因 | `case 'fall'` 在 `noy > 0.5` 时先调 `_dropGoldAt(g, nx, ny)`，再判断是否被困并调 `_dropGoldTrapped(g, nx, ny)`。`_dropGoldAt` 的条件是 `goldTimer === 0 && cur[y][x]===' '` 且下方为实砖——陷阱洞口 `(nx,ny)` 正好满足，于是 `goldTimer === 0` 时宝箱被先丢进坑里、`g.gold` 变 null；随后的 `_dropGoldTrapped` 直接 `if (!g.gold) return`，宝箱就留在坑里。`goldTimer > 0` 时只递减、宝箱仍由 `_dropGoldTrapped` 顶到头顶，这就是「有几率」的来源 |
+| 宝箱修复 | `engine.js`：① `_dropGoldAt` 增加 `!this.isHole(x, y)`，金块绝不落进洞口格；② `_dropGoldTrapped` 头顶判定由「`cur[y-1][x] === ' '`」放宽为「`y > 0` 且头顶不是 `#`/`@`/`X` 实心砖」，只要头顶有空间（空位 / 洞口 / 梯子 / 绳索）就 **100%** 把宝箱放到 `(x, y-1)` 并 `visible = true`；仅头顶为实砖时才按已吃结算（`collected++`、`+250`、`trapped: true`）。顶到头顶洞口时仍由 2.3 的 `_crushGoldAt` 在合拢瞬间夹没并按已吃结算 |
+| 测试（梯子） | `node tests/engine.test.js` 新增 `2.6 真实第 075 关：守卫从梯子横迈半步追击时，不得抓到梯子旁下落的跑者`（10 组守卫/主角行号 + 真实 AI）；更新旧测试「守卫从梯子迈入跑者格但跑者还在下落」的预期为不抓、落地后仍致命。434 关 × 2 侧共 532 次下落宽限窗口模拟，贴梯守卫在下落期间致死 0（仅 2 例同梯列落向守卫的合法碰撞） |
+| 测试（宝箱） | 新增 2 项：`2.6 守卫掉陷阱时无论 goldTimer 为何，宝箱 100% 顶到头顶、绝不留在坑里`（`goldTimer = -3 … 22` 共 26 种值，每次 `gold.visible && gold.x===5 && gold.y===13 && collected===0`）、`2.6 守卫掉陷阱宝箱顶到头顶洞口：合拢时仍按已吃夹没（兼容 2.3）`。**总计 38 项单测全过** |
+| CDP | `cdp_v26.mjs`（local / single 各 4 项断言全过、0 报错）：真实关卡 PROFESSIONAL #75 守卫横迈半步追击时下落不死、主角从爬梯半路往外跳并下落不死、守卫彻底离梯且主角站稳时正常碰撞仍致命。`cdp_v26_gold.mjs`（local / single 各 4 项断言全过、0 报错）：26 种 `goldTimer` 宝箱 100% 在 `(5,13)`、画布头顶格采样到橙/白金块像素、宝箱坐标不在坑内。旧脚本 `cdp_v25 / cdp_v24 / cdp_v22 / cdp_v21 / cdp_v2 / cdp_e2e / cdp_single` 全部复跑 0 报错 |
+| 同步与上传 | **已上传 GitHub Pages（18:45）**：`engine.js`、`tests/engine.test.js`、单文件版 `lode-runner-apple2.html`（592,435 字节）与 `dist-surge/index.html`、`README.md`、本文件、`versions/2.5/` 与 `versions/lode-runner-2.5.zip` 全部同步为最终定版；版本号保持 `VER 2.5`，curl + CDP 验证线上首页/单文件含本次修复 |
 
 以下 9.1–9.4 为 2.0 修复前的分析与原计划，保留作参考（其中「当前代码」均为 1.0 旧值）。
 

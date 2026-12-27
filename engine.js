@@ -71,6 +71,9 @@
   // 保证绕路拾取金块后仍能从原洞口返回，不会在回来前合拢（第 19 关等）。
   const HOLE_OPEN_TIME = 6.0;
   const HOLE_FILL_TIME = 0.45;
+  // 2.6：主角开始下落或从梯子横跳离开时，开启短暂的碰撞保护宽限，
+  // 覆盖下落帧、擦身帧和落地那一帧，避免贴着梯子的守卫反手抓人。
+  const FALL_GRACE = 0.28;
   // 守卫困坑晃动：TotalRecall AI v4（默认）shakeTime = [51,3,3,3,3,3]，
   // 共 66 tick = 66/23 ≈ 2.87 秒（源码注释：为还原 Apple II 原版，让跑者能连挖三坑穿过三个守卫）。
   const TRAP_SHAKE_TICKS = [51, 3, 3, 3, 3, 3];
@@ -229,6 +232,7 @@
         moving: false,
         digDir: 0,
         digT: 0,
+        fallGrace: 0, // 2.6：下落 / 从梯子侧跳下后的碰撞保护宽限（秒）
         dead: false,
       };
     }
@@ -506,6 +510,7 @@
 
       this.time += dt;
       if (this.bounceCd > 0) this.bounceCd -= dt;
+      if (this.runner.fallGrace > 0) this.runner.fallGrace -= dt;
       if (this.digBuffer) {
         this.digBuffer.ttl -= dt;
         if (this.digBuffer.ttl <= 0) this.digBuffer = null;
@@ -599,6 +604,7 @@
         !this.guardAt(x, y + 1);
 
       if (r.state === 'fallL' || r.state === 'fallR' || gravity) {
+        r.fallGrace = FALL_GRACE;
         let st = r.state;
         const wasFalling = st === 'fallL' || st === 'fallR';
         if (st === 'left' || st === 'climbL') st = 'fallL';
@@ -682,6 +688,7 @@
             move = false;
           } else {
             st = this.tile(nx, ny) === '-' ? 'climbL' : 'left';
+            if (this.tile(x, y) === 'H') r.fallGrace = FALL_GRACE; // 从梯子半路往外跳
             r.face = -1;
             move = true;
           }
@@ -698,6 +705,7 @@
             move = false;
           } else {
             st = this.tile(nx, ny) === '-' ? 'climbR' : 'right';
+            if (this.tile(x, y) === 'H') r.fallGrace = FALL_GRACE; // 从梯子半路往外跳
             r.face = 1;
             move = true;
           }
@@ -1033,6 +1041,7 @@
         g.goldTimer === 0 &&
         g.gold &&
         this.cur[y][x] === ' ' &&
+        !this.isHole(x, y) && // 2.6：金块绝不掉进玩家挖的洞口里，掉落陷阱时由 _dropGoldTrapped 顶到守卫头顶
         (y === ROWS - 1 || this.cur[y + 1][x] === '#' || this.cur[y + 1][x] === '@' || this.cur[y + 1][x] === 'H')
       ) {
         const gold = g.gold;
@@ -1051,7 +1060,10 @@
       const gold = g.gold;
       g.gold = null;
       g.goldTimer = -2;
-      if (this.cur[y - 1] && this.cur[y - 1][x] === ' ') {
+      // 2.6：只要头顶不是实心砖（含空位、洞口、梯子、绳索），宝箱 100% 顶到守卫头顶 (x, y-1)，
+      // 绝不留在陷阱坑里；只有头顶是实心墙时才按「已被玩家吃掉」结算。
+      const head = y > 0 ? this.cur[y - 1][x] : null;
+      if (head !== null && head !== '#' && head !== '@' && head !== 'X') {
         gold.x = x;
         gold.y = y - 1;
         gold.visible = true;
@@ -1430,13 +1442,21 @@
         const dgx = Math.abs(g.x - r.x);
         const dgy = Math.abs(g.y - r.y);
         if (dgx + dgy > 1) continue; // 同格或四邻格之外一律不碰撞
-        // 2.5：守卫正在爬梯子（updown 或身处 H 梯格）时，**任何状态**下都绝对不能
+        // 2.5 / 2.6：守卫正在爬梯子（updown 或身处 H 梯格）时，**任何状态**下都绝对不能
         // 抓到相邻列（梯子两侧）的主角——不只是 fallL/fallR 下落帧，还包括刚落地的
-        // stop、起步离开的 left/right 等帧（旧版只排除 fallL/fallR，落地那一瞬仍会被抓）。
-        // 只有主角与守卫处在同一梯子列（g.x === r.x）时才判定接触；离开梯子站到
-        // 普通地面格的守卫不受此限制，相邻接触依旧致命。
+        // stop、起步离开的 left/right 等帧。
         const guardOnLadder = g.state === 'updown' || this.tile(g.x, g.y) === 'H';
         if (guardOnLadder && g.x !== r.x) continue;
+        // 2.6：守卫刚从梯子横迈出半步（身体仍贴着梯子：g.x±1 为 H 梯格，但脚下已不是 H，
+        // 如 g.x=3, ox=-0.44 而梯子在 x=2）时，AI 会横向追击并抓到从梯子两侧下落的跑者。
+        // 只要主角正在下落或从梯子半路往外跳（fallGrace 宽限窗口），紧挨梯子的守卫
+        // 一律不得判定抓到他；主角落地站稳、或守卫彻底离开梯子后恢复正常碰撞。
+        const guardTouchingLadder =
+          guardOnLadder || this.tile(g.x - 1, g.y) === 'H' || this.tile(g.x + 1, g.y) === 'H';
+        const runnerFalling = r.state === 'fallL' || r.state === 'fallR' || r.fallGrace > 0;
+        // 只豁免「守卫已离开 H 梯格、但身体仍贴着梯子」的情况；守卫仍在 H 梯格且与
+        // 主角同列（正面落到梯子上的守卫身上）依然按原规则致死。
+        if (runnerFalling && guardTouchingLadder && !guardOnLadder) continue;
         const dx = Math.abs(g.x + g.ox - (r.x + r.ox));
         const dy = Math.abs(g.y + g.oy - (r.y + r.oy));
         if (dx < 0.62 && dy < 0.62) {

@@ -513,10 +513,14 @@ test('碰撞：从梯子侧面跳下时，不被对角格上正在爬梯的守�
   g._detectCollision();
   assert.strictEqual(g.state, 'playing', 'diagonal ladder-side pass must not catch runner');
 
-  // 守卫真的进入跑者同一格时仍会被抓到
+  // 2.6：守卫刚从梯子横迈出半步进入跑者所在格（身体仍贴着梯子），跑者还在下落 → 不能抓到
   guard.x = 11; guard.y = 11; guard.ox = 0; guard.oy = 0; guard.state = 'right';
   g._detectCollision();
-  assert.strictEqual(g.state, 'dying', 'same-tile contact still kills runner');
+  assert.strictEqual(g.state, 'playing', 'ladder-stepping guard must not catch falling runner');
+  // 跑者落地站稳后，守卫与其同格接触仍然致命
+  r.state = 'stop'; r.fallGrace = 0; r.oy = 0;
+  g._detectCollision();
+  assert.strictEqual(g.state, 'dying', 'same-tile contact after landing still kills runner');
 });
 
 test('碰撞：从梯子旁边下落时，不被旁边一列正在爬梯子的守卫抓到', () => {
@@ -1094,6 +1098,86 @@ test('2.5 梯子两侧下落实机模拟：与爬梯守卫擦身而过并落地�
   assert.strictEqual(r.y, 13, 'runner landed safely on the brick below');
   assert.strictEqual(r.state, 'stop', 'runner came to rest beside ladder');
   assert.ok(!g.events.some((e) => e.t === 'die'), 'no die event');
+});
+
+test('2.6 真实第 075 关：守卫从梯子横迈半步追击时，不得抓到梯子旁下落的跑者', () => {
+  const L = packs[2].levels[74]; // PROFESSIONAL #75（用户截图关卡）
+  let cases = 0;
+  for (const [gy, ry] of [[9, 4], [8, 4], [8, 5], [7, 5], [10, 5], [9, 6], [6, 3], [12, 7], [7, 3], [5, 2]]) {
+    const g = new E.Game(L, { onEvent: (t) => { if (t === 'die') throw new Error(`unexpected death at gy=${gy} ry=${ry}`); } });
+    step(g, E.INTRO_TIME + 0.02);
+    g.start();
+    const r = g.runner;
+    r.x = 3; r.y = ry; r.ox = 0; r.oy = 0; r.state = 'fallR'; r.fallGrace = E.FALL_GRACE;
+    const gd = g.guards[0];
+    gd.hidden = false; gd.x = 2; gd.y = gy; gd.ox = 0; gd.oy = 0; gd.state = 'updown'; gd.acc = 0;
+    for (let i = 0; i < 180 && g.state === 'playing'; i++) g.update(DT);
+    assert.strictEqual(g.state, 'playing', `guard climbed out of ladder (gy=${gy}) must not catch falling runner (ry=${ry})`);
+    cases++;
+  }
+  assert.strictEqual(cases, 10);
+});
+
+test('2.6 守卫掉陷阱时无论 goldTimer 为何，宝箱 100% 顶到头顶、绝不留在坑里', () => {
+  const rows = blankLevel([
+    '', '', '', '', '', '', '', '', '', '', '', '', '', '',
+    '& 0  #$', // 14: 跑者 (0,14)、守卫 (2,14)、砖块 (5,14)、金块 (6,14)
+    '########', // 15: 地面
+  ]);
+  for (let timer = -3; timer <= 22; timer++) {
+    const g = startGame(rows);
+    const gd = g.guards[0];
+    const gold = g.golds[0];
+    gold.visible = false;
+    gd.gold = gold;
+    gd.goldTimer = timer;
+    // 玩家挖开 (5,14) 的洞，守卫带着宝箱从 (5,13) 掉进去
+    g.holes.set(14 * 28 + 5, { x: 5, y: 14, phase: 'open', t: 0, dir: 1 });
+    g.cur[14][5] = ' ';
+    gd.x = 5; gd.y = 13; gd.ox = 0; gd.oy = 0.4; gd.state = 'fallR';
+    gd.acc = 100; gd.hole = false; gd.holey = -1;
+    for (let i = 0; i < 30 && gd.state !== 'trapR' && gd.state !== 'trapL'; i++) g.update(DT);
+    assert.ok(gd.state === 'trapR' || gd.state === 'trapL', `guard trapped (timer=${timer})`);
+    assert.strictEqual(gd.gold, null, `guard no longer carries gold (timer=${timer})`);
+    assert.strictEqual(gold.visible, true, `gold visible (timer=${timer})`);
+    assert.strictEqual(gold.x, 5, `gold x on guard column (timer=${timer})`);
+    assert.strictEqual(gold.y, 13, `gold 100% on guard head (5,13), never in pit (timer=${timer})`);
+    assert.strictEqual(g.collected, 0, `gold not counted as collected yet (timer=${timer})`);
+    assert.ok(!g.events.some((e) => e.t === 'gold'), `no premature gold/trapped event (timer=${timer})`);
+  }
+});
+
+test('2.6 守卫掉陷阱宝箱顶到头顶洞口：合拢时仍按已吃夹没（兼容 2.3）', () => {
+  const rows = blankLevel([
+    '', '', '', '', '', '', '', '', '', '', '', '', '',
+    '     #', // 13: 头顶洞口
+    '& 0  #$', // 14: 陷阱洞口
+    '########', // 15
+  ]);
+  const g = startGame(rows);
+  const gd = g.guards[0];
+  const gold = g.golds[0];
+  gold.visible = false;
+  gd.gold = gold;
+  gd.goldTimer = 0; // 最容易误把宝箱掉进坑里的临界值
+  g.holes.set(13 * 28 + 5, { x: 5, y: 13, phase: 'open', t: 0, dir: 1 });
+  g.holes.set(14 * 28 + 5, { x: 5, y: 14, phase: 'open', t: 0, dir: 1 });
+  g.cur[13][5] = ' ';
+  g.cur[14][5] = ' ';
+  gd.x = 5; gd.y = 13; gd.ox = 0; gd.oy = 0.4; gd.state = 'fallR';
+  gd.acc = 100; gd.hole = false; gd.holey = -1;
+  for (let i = 0; i < 30 && gd.state !== 'trapR' && gd.state !== 'trapL'; i++) g.update(DT);
+  assert.strictEqual(gold.visible, true);
+  assert.strictEqual(gold.x, 5);
+  assert.strictEqual(gold.y, 13, 'gold on head even when head is another open hole');
+  const upper = g.holeAt(5, 13);
+  upper.phase = 'fill';
+  upper.t = E.HOLE_FILL_TIME - 0.005;
+  g.update(DT);
+  assert.strictEqual(gold.visible, false, 'crushed when upper hole closes');
+  assert.strictEqual(g.collected, 1);
+  assert.strictEqual(g.lostGold, 0);
+  assert.ok(g.events.some((e) => e.t === 'gold' && e.d.crushed));
 });
 
 console.log(`\n${passed} tests passed${process.exitCode ? ' (with failures)' : ''}`);
