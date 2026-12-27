@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" />
+  <meta name="description" content="淘金者 LODE RUNNER — Apple II 单屏致敬版。434 张来自原版与同人关卡集的经典关卡，同一屏内完成跑、爬、挖坑与逃脱，没有卷轴。" />
+  <script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
+  <title>淘金者 · LODE RUNNER — Apple II 单屏致敬版</title>
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body data-screen="title">
+  <div id="app">
+    <!-- 游戏画面：固定 280×192 逻辑分辨率（Apple II 原版规格），按视口等比缩放，绝不卷轴 -->
+    <div id="stage" aria-label="游戏画面">
+      <canvas id="game" width="280" height="192"></canvas>
+      <div class="crt" aria-hidden="true"></div>
+    </div>
+
+    <!-- 游戏内工具栏 -->
+    <div id="toolbar" class="toolbar hidden" role="toolbar" aria-label="游戏工具栏">
+      <span id="cheatBadge" class="cheat-badge pixel hidden" title="秘籍模式已开启 · 按 C 查看">CHEAT</span>
+      <span id="runTag" class="run-tag pixel">CLASSIC 001/150</span>
+      <button type="button" class="icon-btn" id="btnPause" title="暂停 / 继续 (P)" aria-label="暂停或继续">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="2" width="3.5" height="12" fill="currentColor"/><rect x="9.5" y="2" width="3.5" height="12" fill="currentColor"/></svg>
+      </button>
+      <button type="button" class="icon-btn" id="btnRestart" title="重开本关 (R)" aria-label="重开本关">
+        <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"><path d="M3 8a5 5 0 1 0 1.6-3.7"/><path d="M3 2.5v3.2h3.2" fill="none"/></svg>
+      </button>
+      <button type="button" class="icon-btn" id="btnLevels" title="选择关卡 (L)" aria-label="选择关卡">
+        <svg viewBox="0 0 16 16" aria-hidden="true" fill="currentColor"><rect x="2" y="2" width="5" height="5"/><rect x="9" y="2" width="5" height="5"/><rect x="2" y="9" width="5" height="5"/><rect x="9" y="9" width="5" height="5"/></svg>
+      </button>
+      <button type="button" class="icon-btn" id="btnSound" title="音效开关 (M)" aria-label="音效开关">
+        <svg class="ic-sound-on" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="miter"><path d="M2 6h2.5L8 3v10L4.5 10H2z" fill="currentColor" stroke="none"/><path d="M10.5 5.2a4 4 0 0 1 0 5.6"/><path d="M12.6 3.2a7 7 0 0 1 0 9.6"/></svg>
+        <svg class="ic-sound-off hidden" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="miter"><path d="M2 6h2.5L8 3v10L4.5 10H2z" fill="currentColor" stroke="none"/><path d="M10.5 5.5l4 5M14.5 5.5l-4 5"/></svg>
+      </button>
+      <button type="button" class="icon-btn speed-btn" id="btnSpeed" title="运行速度 · [ / ] 调整" aria-label="运行速度">1X</button>
+      <button type="button" class="icon-btn" id="btnFull" title="全屏 (F)" aria-label="切换全屏">
+        <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"><path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"/></svg>
+      </button>
+    </div>
+
+    <!-- 首次进入的操作提示 -->
+    <div id="hint" class="hint hidden" role="status"></div>
+
+    <!-- 触屏虚拟按键 -->
+    <div id="touch" class="touch hidden" aria-hidden="true">
+      <div class="dpad">
+        <button type="button" class="tbtn up" data-dir="up" aria-label="上">▲</button>
+        <button type="button" class="tbtn left" data-dir="left" aria-label="左">◀</button>
+        <button type="button" class="tbtn right" data-dir="right" aria-label="右">▶</button>
+        <button type="button" class="tbtn down" data-dir="down" aria-label="下">▼</button>
+      </div>
+      <div class="digpad">
+        <button type="button" class="tbtn dig" data-dig="-1" aria-label="向左挖坑"><span>Z</span><small>左挖</small></button>
+        <button type="button" class="tbtn dig" data-dig="1" aria-label="向右挖坑"><span>X</span><small>右挖</small></button>
+      </div>
+    </div>
+
+    <!-- 标题页 -->
+    <section id="ovTitle" class="overlay title-overlay" aria-label="标题页">
+      <div class="title-wrap">
+        <div class="title-top pixel">
+          <span>APPLE II · 1983</span>
+          <span class="accent">SINGLE SCREEN / NO SCROLL</span>
+        </div>
+
+        <div class="logo-wrap">
+          <h1 class="logo pixel" aria-label="Lode Runner">LODE RUNNER</h1>
+        </div>
+
+        <div class="subtitle-row">
+          <span class="subtitle-zh">淘金者</span>
+          <span class="subtitle-en pixel">A SINGLE-SCREEN TRIBUTE</span>
+        </div>
+
+        <p class="lead">434 张来自原版与同人关卡集的经典地图。在同一屏内跑、爬、挖坑、诱捕守卫；收齐金块，再爬到顶行逃出生天。没有卷轴，没有隐藏页面，只有 28 × 16 格。</p>
+
+        <div class="pack-head">
+          <span class="pixel"><b>01</b> 选择关卡集 / SELECT LEVEL SET</span>
+          <span class="pack-head-note">全部来自既有作品，未使用程序生成</span>
+        </div>
+        <div id="packGrid" class="pack-grid" role="radiogroup" aria-label="关卡集"></div>
+        <p id="packDesc" class="pack-desc"></p>
+
+        <div class="title-actions">
+          <button type="button" id="btnStart" class="btn btn-primary">
+            <span class="pixel">START</span><span id="startLabel">开始游戏</span>
+          </button>
+          <button type="button" id="btnChoose" class="btn btn-secondary">
+            <span class="pixel">LEVELS</span><span>选择关卡</span>
+          </button>
+          <button type="button" id="btnHelp" class="btn btn-secondary">
+            <span class="pixel">HOW TO</span><span>操作说明</span>
+          </button>
+        </div>
+
+        <div class="title-foot">
+          <span>致敬 Doug Smith 1983 年的原作 · 关卡数据来自 Simon Hung 整理的 Apple II 原版与同人关卡集</span>
+          <span class="title-keys pixel">Z / X 挖坑 · P 暂停 · R 重开 · F 全屏 · M 音效</span>
+        </div>
+      </div>
+      <!-- 标题画面右下角：版本号与制作人（2.3） -->
+      <div class="title-credit">
+        <span class="pixel">VER 2.3</span>
+        <span class="credit-dot" aria-hidden="true">·</span>
+        <span>制作人 <b>云雾</b></span>
+      </div>
+    </section>
+
+    <!-- 选择关卡 -->
+    <section id="ovLevels" class="overlay hidden" aria-label="选择关卡">
+      <div class="modal modal-wide">
+        <header class="modal-head">
+          <div>
+            <div class="modal-kicker pixel">SELECT LEVEL</div>
+            <h2>选择关卡</h2>
+          </div>
+          <button type="button" class="close-btn" data-close="levels" title="关闭 (Esc)" aria-label="关闭">×</button>
+        </header>
+        <div id="levelTabs" class="tabs" role="tablist" aria-label="关卡集"></div>
+        <div class="level-body">
+          <div class="level-grid-wrap" id="levelGridWrap">
+            <div id="levelGrid" class="level-grid"></div>
+          </div>
+          <aside class="preview-panel">
+            <canvas id="preview" width="280" height="176" aria-label="关卡预览"></canvas>
+            <div class="preview-meta">
+              <div id="previewTitle" class="preview-title pixel">CLASSIC · 001</div>
+              <div id="previewZh" class="preview-zh">原版经典</div>
+              <div id="previewStats" class="preview-stats">金块 0 · 守卫 0</div>
+              <div id="previewBest" class="preview-best">最佳 +0</div>
+              <p id="previewDesc" class="preview-desc"></p>
+            </div>
+            <button type="button" id="btnPlayLevel" class="btn btn-primary btn-block">
+              <span class="pixel">PLAY</span><span id="playLevelLabel">开始此关</span>
+            </button>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- 操作说明 -->
+    <section id="ovHelp" class="overlay hidden" aria-label="操作说明">
+      <div class="modal modal-help">
+        <header class="modal-head">
+          <div>
+            <div class="modal-kicker pixel">HOW TO PLAY</div>
+            <h2>操作说明</h2>
+          </div>
+          <button type="button" class="close-btn" data-close="help" title="关闭 (Esc)" aria-label="关闭">×</button>
+        </header>
+        <div class="help-grid">
+          <div class="help-card">
+            <h3 class="pixel">CONTROLS</h3>
+            <div class="kbd-row"><span>移动 / 爬梯 / 爬绳</span><span><kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd> 或 <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span></div>
+            <div class="kbd-row"><span>向左 / 向右挖坑</span><span><kbd>Z</kbd> 左挖 <kbd>X</kbd> 右挖</span></div>
+            <div class="kbd-row"><span>暂停 / 继续</span><kbd>P</kbd> / <kbd>ESC</kbd></div>
+            <div class="kbd-row"><span>重开本关</span><kbd>R</kbd></div>
+            <div class="kbd-row"><span>选择关卡</span><kbd>L</kbd></div>
+            <div class="kbd-row"><span>音效 / 全屏</span><span><kbd>M</kbd> <kbd>F</kbd></span></div>
+            <div class="kbd-row"><span>降低 / 提高运行速度</span><span><kbd>[</kbd> <kbd>]</kbd>（或 <kbd>-</kbd> <kbd>=</kbd>）</span></div>
+            <p class="help-note">触屏设备会自动显示方向键与 Z / X 挖坑按钮。</p>
+          </div>
+          <div class="help-card">
+            <h3 class="pixel">RULES</h3>
+            <ul>
+              <li><b>目标：</b>收集关卡中全部金块（<span class="inline-gold">$</span>）。收齐后，隐藏梯会从顶行显现，爬到最顶行即可过关。</li>
+              <li><b>挖坑：</b>站在砖块上方，且侧下方是砖、侧上方是空位时，按 <kbd>Z</kbd> / <kbd>X</kbd> 可以挖出一个临时坑洞。几秒后砖块会重新合拢。</li>
+              <li><b>守卫：</b>守卫会追你，也会捡起金块。把他们引进坑里，等砖块合拢就能把他们埋掉；被埋的守卫会在一秒后从上方重生。</li>
+              <li><b>小心：</b>自己掉进坑里、被合拢的砖块封住，或碰到守卫，都会损失一条命。初始 5 条命。</li>
+              <li><b>假砖：</b>有些砖块看起来是真的，但从上方踩上去会直接穿过；不能从侧面走进去。</li>
+              <li><b>计分：</b>金块 +250 · 困住守卫 +75 · 埋掉守卫 +75 · 过关 +1500。</li>
+            </ul>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" data-close="help"><span class="pixel">CLOSE</span><span>知道了</span></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 暂停 -->
+    <section id="ovPause" class="overlay hidden" aria-label="暂停">
+      <div class="modal modal-small">
+        <div class="center-head">
+          <div class="modal-kicker pixel">PAUSED</div>
+          <h2>已暂停</h2>
+          <p id="pauseInfo" class="pause-info">CLASSIC · LEVEL 001</p>
+        </div>
+        <div class="pause-stats">
+          <div><span>得分</span><b id="pauseScore">0000000</b></div>
+          <div><span>剩余生命</span><b id="pauseLives">005</b></div>
+          <div><span>金块</span><b id="pauseGold">0 / 0</b></div>
+        </div>
+        <div class="speed-picker-wrap">
+          <div class="speed-picker-label">运行速度 <small>原版 NORMAL = 1X</small></div>
+          <div id="speedPicker" class="speed-picker" role="group" aria-label="运行速度">
+            <button type="button" class="speed-opt" data-speed="0" aria-pressed="false">0.61X<small>极慢</small></button>
+            <button type="button" class="speed-opt" data-speed="1" aria-pressed="false">0.78X<small>慢速</small></button>
+            <button type="button" class="speed-opt" data-speed="2" aria-pressed="true">1X<small>原版</small></button>
+            <button type="button" class="speed-opt" data-speed="3" aria-pressed="false">1.26X<small>快速</small></button>
+            <button type="button" class="speed-opt" data-speed="4" aria-pressed="false">1.52X<small>极快</small></button>
+          </div>
+        </div>
+        <div class="modal-actions stack">
+          <button type="button" id="btnResume" class="btn btn-primary btn-block"><span class="pixel">RESUME</span><span>继续游戏</span></button>
+          <div class="btn-row">
+            <button type="button" id="btnPauseRestart" class="btn btn-secondary"><span class="pixel">RETRY</span><span>重开本关</span></button>
+            <button type="button" id="btnPauseHelp" class="btn btn-secondary"><span class="pixel">HELP</span><span>操作说明</span></button>
+          </div>
+          <div class="btn-row">
+            <button type="button" id="btnPauseLevels" class="btn btn-secondary"><span class="pixel">LEVELS</span><span>选择关卡</span></button>
+            <button type="button" id="btnPauseTitle" class="btn btn-secondary"><span class="pixel">MENU</span><span>返回标题</span></button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 游戏结束 -->
+    <section id="ovGameover" class="overlay hidden" aria-label="游戏结束">
+      <div class="modal modal-small">
+        <div class="center-head">
+          <div class="modal-kicker pixel danger">GAME OVER</div>
+          <h2 class="gameover-title pixel">GAME OVER</h2>
+          <p id="gameoverInfo" class="pause-info">CLASSIC · LEVEL 001</p>
+        </div>
+        <div class="result-box">
+          <div><span>最终得分</span><b id="gameoverScore" class="score-big">0000000</b></div>
+          <div><span>到达关卡</span><b id="gameoverLevel">001</b></div>
+        </div>
+        <p class="result-note">别灰心——原版 Apple II 的 150 关，当年也没几个人能一口气打完。</p>
+        <div class="modal-actions stack">
+          <button type="button" id="btnRetry" class="btn btn-primary btn-block"><span class="pixel">RETRY</span><span>重试本关</span></button>
+          <div class="btn-row">
+            <button type="button" id="btnGameoverLevels" class="btn btn-secondary"><span class="pixel">LEVELS</span><span>选择关卡</span></button>
+            <button type="button" id="btnGameoverTitle" class="btn btn-secondary"><span class="pixel">MENU</span><span>返回标题</span></button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 通关整个关卡集 -->
+    <section id="ovComplete" class="overlay hidden" aria-label="全部通关">
+      <div class="modal modal-small">
+        <div class="center-head">
+          <div class="modal-kicker pixel">ALL CLEAR</div>
+          <h2 class="complete-title pixel">CONGRATULATIONS</h2>
+          <p id="completeInfo" class="pause-info">CLASSIC · 150 / 150</p>
+        </div>
+        <div class="result-box">
+          <div><span>本次得分</span><b id="completeScore" class="score-big">0000000</b></div>
+          <div><span>关卡集最高分</span><b id="completeBest">0000000</b></div>
+        </div>
+        <p class="result-note">你把这一整套关卡全部走完了。换一个关卡集，或者从第 1 关再来一次？</p>
+        <div class="modal-actions stack">
+          <button type="button" id="btnCompleteAgain" class="btn btn-primary btn-block"><span class="pixel">AGAIN</span><span>从第 1 关再玩一次</span></button>
+          <div class="btn-row">
+            <button type="button" id="btnCompleteLevels" class="btn btn-secondary"><span class="pixel">LEVELS</span><span>选择关卡</span></button>
+            <button type="button" id="btnCompleteTitle" class="btn btn-secondary"><span class="pixel">MENU</span><span>返回标题</span></button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 秘籍模式：平时隐藏，只有在游戏中输入「上上下下左右左右 B A」后才会出现 -->
+    <section id="ovCheat" class="overlay hidden" aria-label="秘籍模式">
+      <div class="modal modal-small cheat-modal">
+        <header class="modal-head">
+          <div>
+            <div class="modal-kicker pixel">CHEAT MODE</div>
+            <h2>秘籍模式已开启</h2>
+          </div>
+          <button type="button" class="close-btn" data-close="cheat" title="关闭 (Esc)" aria-label="关闭">×</button>
+        </header>
+        <p class="cheat-note">上上下下左右左右 B A —— 秘籍生效。下面每一项都能单独开关（点按钮或按对应数字键）；游戏中按 <kbd>C</kbd> 随时回到这里，再输入一次秘籍序列则整体退出。</p>
+        <div id="cheatList" class="cheat-list" role="group" aria-label="秘籍能力">
+          <button type="button" class="cheat-item" data-cheat="ghost" aria-pressed="false">
+            <span class="cheat-key pixel">1</span>
+            <span class="cheat-name"><b>穿敌</b><small>像幽灵一样穿过守卫，守卫碰不到你（优先于「弹开」）</small></span>
+            <span class="cheat-state pixel">OFF</span>
+          </button>
+          <button type="button" class="cheat-item" data-cheat="bounce" aria-pressed="false">
+            <span class="cheat-key pixel">2</span>
+            <span class="cheat-name"><b>弹开</b><small>碰到守卫时把它弹飞 4 格并眩晕 2 秒，自己反方向弹开一格，不掉命</small></span>
+            <span class="cheat-state pixel">OFF</span>
+          </button>
+          <button type="button" class="cheat-item" data-cheat="noclip" aria-pressed="false">
+            <span class="cheat-key pixel">3</span>
+            <span class="cheat-name"><b>穿墙</b><small>可以走进砖块、实心墙和假砖，人在墙里也不会被合拢的砖夹死</small></span>
+            <span class="cheat-state pixel">OFF</span>
+          </button>
+          <button type="button" class="cheat-item" data-cheat="bigdig" aria-pressed="false">
+            <span class="cheat-key pixel">4</span>
+            <span class="cheat-name"><b>大洞</b><small>挖洞时一次凿开 3×3 范围的砖块，4 秒后一起合拢</small></span>
+            <span class="cheat-state pixel">OFF</span>
+          </button>
+          <button type="button" class="cheat-item" data-cheat="freeze" aria-pressed="false">
+            <span class="cheat-key pixel">5</span>
+            <span class="cheat-name"><b>冻结守卫</b><small>所有守卫原地静止：不追人、不捡金块、也不重生</small></span>
+            <span class="cheat-state pixel">OFF</span>
+          </button>
+          <button type="button" class="cheat-item" data-cheat="immortal" aria-pressed="false">
+            <span class="cheat-key pixel">6</span>
+            <span class="cheat-name"><b>不死之身</b><small>掉命后生命数不会减少，可以一直重来</small></span>
+            <span class="cheat-state pixel">OFF</span>
+          </button>
+        </div>
+        <div class="cheat-actions">
+          <div class="cheat-act"><kbd>T</kbd><span><b>瞬移</b>出口已开启时直达出口顶端过关；否则瞬移到最近的金块上并吃掉它</span></div>
+          <div class="cheat-act"><kbd>G</kbd><span><b>吸金</b>把本关剩下的金块全部收走（计入已吃并加金块分）</span></div>
+          <div class="cheat-act"><kbd>C</kbd><span>在游戏中随时打开 / 关闭本面板</span></div>
+        </div>
+        <p class="cheat-foot">秘籍模式下通关不会刷新最高分；返回标题后秘籍自动关闭，标题画面不会留下任何痕迹。</p>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-primary btn-block" data-close="cheat"><span class="pixel">RESUME</span><span>回到游戏</span></button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="levels.js"></script>
+  <script src="engine.js"></script>
+  <script src="render.js"></script>
+  <script src="audio.js"></script>
+  <script src="main.js"></script>
+</body>
+</html>
