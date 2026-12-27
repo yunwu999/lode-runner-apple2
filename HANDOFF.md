@@ -1,10 +1,10 @@
 # 工作交接说明 · 淘金者 LODE RUNNER — Apple II 单屏致敬版
 
-> 生成时间：2026-12-26 23:07 (GMT+8) · 最后更新：2026-12-27 08:30 (GMT+8) · 供下一位接手的 AI 快速恢复上下文。
+> 生成时间：2026-12-26 23:07 (GMT+8) · 最后更新：2026-12-27 16:50 (GMT+8) · 供下一位接手的 AI 快速恢复上下文。
 > 工作区根目录：`D:/workboddy/2026-12-26-21-27-19/`
 > 全部沟通使用**简体中文**；技术术语、代码标识符保留原文。
 
-> **当前状态（最新）**：**2.3 版已完成**——在 2.2 基础上修复用户截图反馈的「金块留在合拢后的墙砖里」：守卫带着金块掉进玩家挖的坑被困住时，金块会自动出现在守卫头顶（坑上方一格）；如果头顶那一格**也是玩家挖开的洞口**，在这个洞口合拢成砖块的一瞬间，金块会随墙砖一起被**夹没**并按「已被玩家吃掉」结算（`collected++`、`+250`、`gold { crushed: true }`、`_checkExit()`），不会再有金块卡在合拢后的砖块里；守卫搬运途中把金块掉进洞口、洞口随后合拢的情况同样处理。实现：`engine.js` `_updateHoles` 在 `fill` 结束恢复 `#` 后调用新方法 `_crushGoldAt(x, y)`。`node tests/engine.test.js` **33 项全过**，CDP 2.3 专项 12 项断言（源码 + 单文件各一遍）全过、**0 报错**。快照：`versions/1.0/`、`2.0/`、`2.1/`、`2.2/`、`2.3/`（对应 zip 同目录）。2.2 的内容见 **第 9 节 9.0.3**，2.3 见 **9.0.4**。
+> **当前状态（最新）**：**2.4 版已完成并上线 GitHub Pages**——① 按用户第 19 关截图反馈，`engine.js` 把 `HOLE_OPEN_TIME` 由 `4.0` 延长至 `6.0` 秒（从开始挖到砖块完全复原由约 4.93 秒变为约 **6.93 秒**，即 +2 秒），保证绕路拿宝物后能回到原洞口；标题右下角改为 `VER 2.4`，秘籍大洞说明同步改为 6 秒。② 按用户要求，在 GitHub 仓库提供可直接点开游玩的**单机网页版**：GitHub Pages 根站点 `https://yunwu999.github.io/lode-runner-apple2/`、单文件离线版直链 `https://yunwu999.github.io/lode-runner-apple2/lode-runner-apple2.html`，并把仓库 **Website** 字段直接指向单文件版、README 顶部加显眼游玩按钮；注意 GitHub blob 页只显示源码，需通过 Pages 链接打开。`node tests/engine.test.js` **33 项全过**，CDP 2.4 专项 7 项断言（源码 + 单文件各一遍）全过、旧回归脚本全部 0 报错。快照：`versions/1.0/`、`2.0/`、`2.1/`、`2.2/`、`2.3/`、`2.4/`（对应 zip 同目录）。历史修复见 **第 9 节 9.0.3（2.2）/ 9.0.4（2.3）/ 9.0.5（2.4）**。
 
 ---
 
@@ -28,7 +28,8 @@
    - Bug 3：每关开始守卫不应立刻追击，要等玩家按键后再开始移动；玩家没按键之前，主角慢速闪烁、守卫不动。
 10. **2.1 需求（截图反馈）**：① 梯子贴图与墙砖在一起时缺了一截，梯子应压住墙砖而不是被墙砖压住；② 从梯子旁边下落时，不能被旁边正在爬梯子的守卫抓到。
 11. **2.2 需求（截图反馈）**：① 实心墙砖贴图超出自身格范围、会画到黑格里；② 每次过关后不该出现 `Game Over` 字样，应出现庆祝字样（如 `Congratulation`）；③ 版本号与制作人「云雾」放到标题画面右下角；④ 增加隐藏**秘籍模式**（`上上下下左右左右 B A B A` 进入，包含穿过敌人 / 碰到自动弹开 / 瞬间移动 / 穿墙 / 凿开非常大的洞等，发挥想象力）；⑤ 被玩家挖的洞夹死的守卫如果带着宝物，宝物应被墙砖夹消失并按**已被玩家吃掉**判定，不能留在墙砖里。
-12. **2.3 需求（截图反馈，当前最新）**：「这个 bug 没修复，砖块儿（金块）如果被警察带到这个我打开的洞里，那它就应该自动出现在警察的头顶，如果他头顶也是被我打开的洞，在这个洞关闭的时候，把砖块儿自动就要夹没。不能让砖块被洞关闭的时候还留在这个墙里头。修改好后尝试上传制作分享链接」→ 已修复并重新生成分享链接。
+12. **2.3 需求（截图反馈）**：「这个 bug 没修复，砖块儿（金块）如果被警察带到这个我打开的洞里，那它就应该自动出现在警察的头顶，如果他头顶也是被我打开的洞，在这个洞关闭的时候，把砖块儿自动就要夹没。不能让砖块被洞关闭的时候还留在这个墙里头。修改好后尝试上传制作分享链接」→ 已修复并重新生成分享链接。
+13. **2.4 需求（截图反馈，当前最新）**：① 「这个打一个砖块儿，然后从开始打到它复原的时间再延长 2 秒。否则这一关过不去，你看左上角这块儿，我打了砖块儿以后绕一圈拿到宝物，再出来的时候，砖块儿已经合拢了，这个砖块儿合拢的时间应该正好在我出来以后一瞬间合拢。」② 「你在 GitHub 仓库里放一个单机网页版。在仓库里浏览时可以直接点开玩。」→ ①② 均已完成，版本号 `VER 2.4`，线上同步至 GitHub Pages。
 
 ---
 
@@ -41,8 +42,8 @@
 | 原版音效 | ✅ | WebAudio 实时合成 `born/dead/dig/down/fall/getGold/goldFinish/pass/trap/reborn/ending`；2.2 新增秘籍音效 `cheat/cheatOff/bounce/teleport/cheatGold` |
 | 原版速度 + 手动调速 | ✅ | 默认 1X 原版，5 档 0.61×~1.52×，实时生效并存档 |
 | 梯子侧跳碰撞修复 | ✅ | 按原版 `checkCollision` 四邻格规则，排除对角格误抓 |
-| 自包含单文件网页版 | ✅ | `lode-runner-apple2.html`（2.3 版 590,187 字节，由 `tools/build_single.py` 生成），零外部依赖，file:// 双击可玩 |
-| 在线分享链接 | ✅ 临时可用 | WorkBuddy Sites 三次上传失败（`SITES_UPLOAD_FAILED`），Cloudflare Quick Tunnel 已给出免密码直链 `https://stake-deposit-invoice-begun.trycloudflare.com/`，见 6.0 节（隧道进程随会话结束失效） |
+| 自包含单文件网页版 | ✅ | `lode-runner-apple2.html`（2.4 版 590,388 字节，由 `tools/build_single.py` 生成），零外部依赖，file:// 双击可玩；已同步至 GitHub Pages，仓库右侧 **Website** 直接指向单文件版，浏览仓库时可一键打开游玩 |
+| 在线分享链接 | ✅ 长期固定 | GitHub Pages `https://yunwu999.github.io/lode-runner-apple2/`、单机网页版直链 `https://yunwu999.github.io/lode-runner-apple2/lode-runner-apple2.html`，见 6.2 节；Cloudflare 临时隧道 `https://stake-deposit-invoice-begun.trycloudflare.com/` 仍为 2.3 版且随会话失效 |
 | 1.0 版冻结备份 | ✅ | `versions/1.0/`（完整源码 + 单文件版 + 测试，1.1M）与 `versions/lode-runner-1.0.zip`（301,810 字节） |
 | 2.0 三条 bug 修复 | ✅ | 困坑停留 2.87s、挖洞 11 步帧序列、开场等待按键 + 主角慢速闪烁；快照 `versions/2.0/` 与 `versions/lode-runner-2.0.zip` |
 | 2.1 两处修复 | ✅ | 梯子/绳索不透明黑底图块压在砖块之上；梯子旁下落不被爬梯守卫抓；快照 `versions/2.1/` 与 `versions/lode-runner-2.1.zip`（325,636 字节） |
@@ -50,6 +51,8 @@
 | **2.2 版定版备份** | ✅ | `versions/2.2/`（12-27 08:05 生成，完整源码 + 单文件版 + 测试 + 工具）与 `versions/lode-runner-2.2.zip`（349,101 字节） |
 | **2.3 洞合拢夹金修复** | ✅ | 头顶洞口合拢时金块随墙砖夹没并按已吃结算（`_crushGoldAt`）；33 项测试全过，CDP 2.3 专项 12 项全过，详见 9.0.4 |
 | **2.3 版定版备份** | ✅ | `versions/2.3/`（完整源码 + 单文件版 + 测试 + 工具）与 `versions/lode-runner-2.3.zip`（354,449 字节） |
+| **2.4 洞口时长 +2 秒** | ✅ | `HOLE_OPEN_TIME` 4.0→6.0（总时长约 6.93 秒），`VER 2.4`；33 项测试全过，CDP 2.4 专项 7 项全过，详见 9.0.5 |
+| **2.4 版定版备份** | ✅ | `versions/2.4/` 与 `versions/lode-runner-2.4.zip`（字节数见第 3 节） |
 
 ---
 
@@ -59,14 +62,14 @@
 
 | 文件 | 职责 |
 | --- | --- |
-| `index.html` | 页面结构：舞台 canvas（280×192）、工具栏（含 `#btnSpeed`、默认隐藏的秘籍徽标 `#cheatBadge`）、触屏键、标题/选关/说明/暂停/失败/通关/秘籍面板（`#ovCheat`，默认隐藏）覆盖层、暂停面板 `#speedPicker`、标题右下角署名 `.title-credit`（VER 2.3 · 制作人 云雾）；`<head>` 第 8 行已加 workbuddy-analytics CDN 标签 |
+| `index.html` | 页面结构：舞台 canvas（280×192）、工具栏（含 `#btnSpeed`、默认隐藏的秘籍徽标 `#cheatBadge`）、触屏键、标题/选关/说明/暂停/失败/通关/秘籍面板（`#ovCheat`，默认隐藏）覆盖层、暂停面板 `#speedPicker`、标题右下角署名 `.title-credit`（VER 2.4 · 制作人 云雾）；`<head>` 第 8 行已加 workbuddy-analytics CDN 标签 |
 | `style.css` | 全部界面样式与响应式（宽屏竖排工具栏、触屏横屏让出控制区、速度选择器 `.speed-picker`、`.title-credit`、`.cheat-badge` / `.cheat-*` 秘籍面板样式等）；`@font-face` 引用 `assets/fonts/PressStart2P-Regular.ttf` |
 | `levels.js` | 434 关数据 + 5 个关卡集元信息（IIFE 挂 `window.LODE_PACKS`，同时 `module.exports`） |
-| `engine.js` | 纯逻辑规则引擎，无 DOM，可在 Node 直接测试；2.2 新增 `cheat` 状态与 `isCheat/setCheat/toggleCheat/applyCheat/cheatTeleport/cheatCollectAll`、`CHEAT_SEQ/CHEAT_DEFAULT/isCheatSequence`、`_bounceGuard`；2.3 新增 `_crushGoldAt(x, y)`（`_updateHoles` 在洞口合拢成 `#` 后调用，把该格可见金块夹没并按已吃结算）；暴露 `window.LodeEngine` / `module.exports` |
+| `engine.js` | 纯逻辑规则引擎，无 DOM，可在 Node 直接测试；2.2 新增 `cheat` 状态与 `isCheat/setCheat/toggleCheat/applyCheat/cheatTeleport/cheatCollectAll`、`CHEAT_SEQ/CHEAT_DEFAULT/isCheatSequence`、`_bounceGuard`；2.3 新增 `_crushGoldAt(x, y)`（`_updateHoles` 在洞口合拢成 `#` 后调用，把该格可见金块夹没并按已吃结算）；2.4 `HOLE_OPEN_TIME` 由 4.0 改为 6.0（洞口时间 +2 秒）；暴露 `window.LodeEngine` / `module.exports` |
 | `render.js` | 280×192 画布渲染：字符点阵精灵（内联 `const DATA = {...}`）、洞口动画、HUD 字形、橙色 `CONGRATULATIONS` 过关横幅（`BANNER_TEXT/BANNER_W/BANNER_H`）、圆形擦除、选关静态预览；暴露 `window.LodeRender` |
 | `audio.js` | WebAudio 实时音效合成，`window.LodeAudio.Sound`（2.2 新增 `cheat / cheatOff / bounce / teleport / cheatGold`） |
 | `main.js` | 界面状态机、输入、存档（`localStorage` 键 `lode_runner_apple2_v1`）、固定步长主循环、调速、全屏；2.2 新增秘籍序列检测（`CHEAT_KEYMAP` / `cheatSeqBuf` / `cheatState`，不写存档）、`openCheatPanel/closeCheatPanel/refreshCheatUI`、秘籍快捷键 `C / T / G` 与面板数字键 `1-6` |
-| `lode-runner-apple2.html` | **可分享的单文件版**：由 `python tools/build_single.py` 生成（2.3 版 590,187 字节），内联 5 个 JS + CSS + 字体 base64 + favicon data URI，**不含 analytics 标签**（离线分享用，零网络请求）；`dist-surge/index.html` 为其副本 |
+| `lode-runner-apple2.html` | **可分享的单文件版**：由 `python tools/build_single.py` 生成（2.4 版 590,388 字节），内联 5 个 JS + CSS + 字体 base64 + favicon data URI，**不含 analytics 标签**（离线分享用，零网络请求）；`dist-surge/index.html` 为其副本；已推送到 GitHub Pages 并作为仓库 Website 直开入口 |
 | `tools/build_single.py` | 单文件版打包脚本（已用 1.0 源码验证可逐字节复现旧文件）；修改源码后运行即可同步单文件版 |
 | `README.md` | 使用说明、操作、速度档位、2.0/2.1/2.2 更新说明、关卡来源、技术结构与测试说明 |
 | `HANDOFF.md` | 本交接说明 |
@@ -100,7 +103,7 @@
 - `PLAYER_SPEED_X = 4.6` 格/秒；`PLAYER_SPEED_Y ≈ 4.1818` 格/秒；`GUARD_STEP = 0.07`、`GUARD_STEP_Y = GUARD_STEP × (PLAYER_SPEED_Y / PLAYER_SPEED_X)`。
 - 守卫速度 = `PLAYER_SPEED_X × guardSpeedFactor(guardCount)`，按 TotalRecall `movePolicy` 表（1 守卫 2/3、2 守卫 1/2、3 守卫 4/9 …）。
 - `SPEED_MODES = [14, 18, 23, 29, 35] / 23` → 倍率 `[0.61, 0.78, 1, 1.26, 1.52]`，默认档位 2（NORMAL 1X）。`Game.setSpeed(index)` 实时改 `speedScale`，`update(dt)` 对游戏内 `dt` 统一乘 `speedScale`。
-- **2.0 时序**：`DIG_FRAME_SEQ = [0,1,2,2,3,4,4,5,6,6,7]`、`DIG_TIME = 11 / 23 ≈ 0.4783s`（每主 tick 一步，帧 2/4/6 各重复一次）；`TRAP_SHAKE_TICKS = [51,3,3,3,3,3]`、`TRAP_TIME = 66 / 23 ≈ 2.8696s`（TotalRecall AI v4 默认 `shakeTime`，首帧长停 51 tick 后 5 帧各 3 tick）；`HOLE_OPEN_TIME = 4.0`、`HOLE_FILL_TIME = 0.45`、`INTRO_TIME = 0.45`、`REBORN_TIME = 1.0`、`DEATH_TIME = 0.65`、`WIN_TIME = 4.4`。
+- **2.0 时序**：`DIG_FRAME_SEQ = [0,1,2,2,3,4,4,5,6,6,7]`、`DIG_TIME = 11 / 23 ≈ 0.4783s`（每主 tick 一步，帧 2/4/6 各重复一次）；`TRAP_SHAKE_TICKS = [51,3,3,3,3,3]`、`TRAP_TIME = 66 / 23 ≈ 2.8696s`（TotalRecall AI v4 默认 `shakeTime`，首帧长停 51 tick 后 5 帧各 3 tick）；`HOLE_OPEN_TIME = 4.0`（**2.4 起改为 `6.0`**，即洞口保持时间 +2 秒）、`HOLE_FILL_TIME = 0.45`、`INTRO_TIME = 0.45`、`REBORN_TIME = 1.0`、`DEATH_TIME = 0.65`、`WIN_TIME = 4.4`。
 - **关卡状态机**：`intro`（0.45s 擦除）→ `ready`（等待玩家按键：`stateT` 继续累加作为闪烁相位；不跑 `_runnerTick`/`_aiTick`，守卫与洞完全静止）→ `playing`。`setInput(有效方向)` 或 `queueDig(dir)` 自动调用 `_wake()` 唤醒并保留本次输入；`start()` 供测试直接唤醒；`setInput(null)`、`setSpeed()`、`Enter/Space` 跳过开场、暂停/恢复都不会唤醒守卫。`main.js` 中 `pauseGame` 与 `onWindowBlur` 已把 `ready` 视为可暂停状态。
 - `render.js` 动画帧速：`RUNNER_FPS = 23 × 0.65 = 14.95`（每游戏秒，随档位自动缩放）；守卫 `guardFps = (23 × 0.3) / gSpeed`（按守卫实际移动速率换算）。
 - `render.js` 2.0 细节：`digFrameIndex()` 按 `LodeEngine.DIG_FRAME_SEQ` 的 11 步序列取帧（`digL/digR` 各 8 帧，10×22 像素，绘制在 `py - TILE_H`）；`guardShakeFrame(trapT, right)` 用 `G_SHAKE_RIGHT=[8,9,10,9,10,8]` / `G_SHAKE_LEFT=[30,31,32,31,32,30]` 与 `G_SHAKE_TICKS=[51,3,3,3,3,3]` 按 `trapT` 选帧；`_drawRunner` 在 `game.state === 'ready'` 时按 `READY_BLINK_HALF = 0.3s` 亮/灭交替（`Math.floor(stateT / 0.3) % 2 === 1` 时不绘制）。
@@ -162,9 +165,17 @@
 
 - 2.3 修好后按用户要求「修改好后尝试上传制作分享链接」再次调用 `workbuddy_sites_deploy`（`directory = "D:/workboddy/2026-12-26-21-27-19"`, `language = "static"`, `entryHtml = "index.html"`, `appName = "淘金者 Apple II 版"`, `domainPrefix = "lode-runner-apple2"`, `userAskedToPublish = true`），**第三次仍然失败**：`{"type":"sites_deploy_failed","code":"SITES_UPLOAD_FAILED","retryable":true,"appId":"wbapp_W0N5Nuii7bNWLrpCosHtXd"}`，`detail` 为 `SANDBOX_DATA_PLANE_REQUEST_FAILED upload request did not complete ... ECONNRESET`（上传阶段 TLS 被重置，与本项目无关）。按技能约束**没有自动重试、也没有换目录/换 app**，只向用户转达失败并提议「是否再试一次」。
 - 作为**临时可用**的分享方式，重新启动 Cloudflare Quick Tunnel（`/tmp/cloudflared.exe tunnel --url http://127.0.0.1:8080 --no-autoupdate --protocol http2`，后台任务 `ALwuvP`，本地 8080 服务为 `python -m http.server 8080 --bind 127.0.0.1`）：
-  - **当前主分享链接（免密码、打开即玩，2.3 版）**：`https://stake-deposit-invoice-begun.trycloudflare.com/`
+  - 临时分享链接（免密码、打开即玩，2.3 版）：`https://stake-deposit-invoice-begun.trycloudflare.com/`
   - 已用 curl 验证：`/` 返回 200（`VER 2.3`）、`/engine.js` 返回 200 且含 `_crushGoldAt`、`/lode-runner-apple2.html` 返回 200（590,187 字节）。
   - **限制**：Quick Tunnel 为临时隧道，只在 cloudflared 进程与本地 8080 服务运行期间有效；会话结束或电脑关机后失效。旧的 `https://ink-maximum-drag-mental.trycloudflare.com/` 已随上次会话失效。
+
+### 6.2 GitHub Pages 长期分享链接（2026-12-27 09:25，✅ 已上线）
+
+- 用户连接 GitHub 后，当前 WorkBuddy 连接器授权为 `ghu_` 只读应用令牌（`CodeBuddyIDE`），无法写仓库；用户随后在 GitHub 创建了公开空仓库 `yunwu999/lode-runner-apple2`，并在桌面放置经典 PAT（`repo` 等完整权限）授权上传。
+- 已通过 GitHub Git Data API 推送 2.3 版完整项目（15 个文件 + `.nojekyll`）：`index.html`、`style.css`、`levels.js`、`engine.js`、`render.js`、`audio.js`、`main.js`、`lode-runner-apple2.html`（单文件离线版）、`README.md`、`HANDOFF.md`、`assets/`、`tests/`、`tools/`，提交 `4ff20d6`。
+- 已开启 GitHub Pages（main 分支根目录）：**长期分享链接 `https://yunwu999.github.io/lode-runner-apple2/`**；单文件版直链 `https://yunwu999.github.io/lode-runner-apple2/lode-runner-apple2.html`；仓库页 `https://github.com/yunwu999/lode-runner-apple2`。
+- 桌面 PAT 文件 `C:/Users/jjian/Desktop/.gh_pat` 由用户保存，建议用户用完后自行删除或吊销；本次没有在对话中显示或留存令牌。
+- **2.4 更新（16:50）**：已把 2.4 版全部文件重新推送至同一仓库并覆盖 Pages 内容；仓库 `homepage`（右侧 **Website**）设置为单文件版直链 `https://yunwu999.github.io/lode-runner-apple2/lode-runner-apple2.html`，`README.md` 顶部也加入「在线直接玩」按钮 + blob 页只显示源码的说明，浏览仓库即可一键点开单机网页版游玩。
 
 ### 6.1 历史：WorkBuddy Sites 两次失败与外部托管探索（12-26 23:29）
 
@@ -303,6 +314,20 @@ CDP 实测：`C:/Users/jjian/AppData/Local/Temp/cdp_v22.mjs`（源码 http 版�
 | 测试 | `tests/engine.test.js` 新增 2 项（共 **33 项全过**）：`2.3 洞合拢夹金：守卫在坑里把金块顶到头顶，头顶的洞口合拢时金块被夹没并按已吃结算`、`2.3 洞合拢夹金：守卫搬运的金块掉进洞口时，洞口合拢同样夹没并按已吃结算` |
 | CDP | `cdp_v23.mjs`（源码）与 `cdp_v23.mjs single`（单文件）各 12 项断言全过、0 报错：金块出现在头顶 (5,13) 时画布该格采样到橙/白金块像素；头顶洞口合拢后该格只剩蓝色砖像素、无橙/白像素，`collected=1 / lostGold=0 / +250 / exitOpen / gold{crushed:true}`；下坑合拢埋守卫只再加 75。旧脚本 `cdp_v22`（版本断言已改为 2.3）、`cdp_v22_single`、`cdp_v21`、`cdp_v2`、`cdp_e2e`、`cdp_single` 全部复跑 0 报错 |
 | 同步 | `README.md`（2.3 更新块、版本徽章 2.3、规则/事件/技术结构/33 项测试/CDP 说明）、单文件版 `lode-runner-apple2.html`（590,187 字节）与副本 `dist-surge/index.html`、`versions/2.3/` 与 `versions/lode-runner-2.3.zip`、工作日志 `.workbuddy-ai/memory/2026-12-27.md` |
+
+### 9.0.5 2.4 洞口时长 +2 秒 + GitHub 单机网页版直开（2026-12-27 16:50，✅ 已完成并上线）
+
+> 用户原话：「1，这个打一个砖块儿，然后从开始打到它复原的时间再延长 2 秒。否则这一关过不去，你看左上角这块儿，我打了砖块儿以后绕一圈拿到宝物，再出来的时候，砖块儿已经合拢了，这个砖块儿合拢的时间应该正好在我出来以后一瞬间合拢。2，你在 GitHub 仓库里放一个单机网页版。在仓库里浏览时可以直接点开玩」（附第 19 关截图）
+
+| 项 | 内容 |
+| --- | --- |
+| 现象① | 第 19 关左上角挖砖后绕一圈拾取宝物返回，砖块已合拢、`open` 时间不足以走完环路 |
+| 修复① | `engine.js` `HOLE_OPEN_TIME` 由 `4.0` 改为 `6.0`（+2 秒）；从挖洞开始到 `brickRestored` 的总时长由约 `0.478 + 4.0 + 0.45 = 4.93s` 变为约 `6.93s`；挖洞动画 11 步 `DIG_TIME` 与合拢 `HOLE_FILL_TIME=0.45` 保持不变。标题右下角改 `VER 2.4`，秘籍「大洞」说明与 README/HANDOFF 同步改为 6 秒 |
+| 需求② | GitHub 仓库浏览时要能直接点开玩单机网页版。**注意**：GitHub 的 `blob` 文件浏览页只显示源码、不会运行 HTML；因此通过 GitHub Pages 提供可点开的运行页 |
+| 实现② | 仓库根目录已有单文件离线版 `lode-runner-apple2.html`（内联全部 JS/CSS/字体/图标、零网络请求），配合已开启的 GitHub Pages（main 分支根目录）：首页 `https://yunwu999.github.io/lode-runner-apple2/`、单机网页版直链 `https://yunwu999.github.io/lode-runner-apple2/lode-runner-apple2.html`；通过 GitHub API `PATCH /repos/yunwu999/lode-runner-apple2` 把 **homepage（仓库右侧 Website）** 直接设为单文件版直链，并在 `README.md` 顶部「立即游玩」加入两个显眼链接与 blob 页说明。以后更新代码须同时重新生成单文件版并推送 GitHub |
+| 测试 | `node tests/engine.test.js` **33 项全过**：更新 `2.4 挖坑` 用例直接断言 `HOLE_OPEN_TIME === 6.0`，`自己掉进坑里` 用例改用 `HOLE_OPEN_TIME + HOLE_FILL_TIME` 常量避免硬编码 |
+| CDP | `cdp_v24.mjs`（local / single / pages 三模式）各 7 项断言全过、0 报错：`VER 2.4 · 制作人 云雾`、`HOLE_OPEN_TIME === 6.0`、5.5s 仍 `open`、触发 `holeFilling`、7.05s 完全复原 `#`、秘籍说明 6 秒。旧脚本 `cdp_v22`（版本断言改为 2.4）、`cdp_v22_single`、`cdp_v21`、`cdp_v2`、`cdp_e2e`、`cdp_single` 全部复跑 0 报错 |
+| 同步 | `index.html`、`engine.js`、`tests/engine.test.js`、单文件版 `lode-runner-apple2.html`（590,388 字节）与 `dist-surge/index.html`、`README.md`、本文件、`versions/2.4/` 与 `versions/lode-runner-2.4.zip`、GitHub Pages 线上版本 |
 
 以下 9.1–9.4 为 2.0 修复前的分析与原计划，保留作参考（其中「当前代码」均为 1.0 旧值）。
 

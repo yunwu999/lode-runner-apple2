@@ -218,7 +218,8 @@ test('绳索：从上方落下抓住绳子、可左右移动、按↓松手', ()
 /* 挖坑                                                                 */
 /* ------------------------------------------------------------------ */
 
-test('挖坑：挖开 → 开启 4 秒 → 合拢恢复砖块', () => {
+test('2.4 挖坑：挖开 → 开启 6 秒 → 合拢恢复砖块（较 2.3 延长 2 秒）', () => {
+  assert.strictEqual(E.HOLE_OPEN_TIME, 6.0, '2.4 洞口开启时长由 4 秒延长至 6 秒');
   const rows = blankLevel([
     '', '', '', '', '', '', '', '', '', '', '', '', '', '',
     '&  ',
@@ -236,10 +237,10 @@ test('挖坑：挖开 → 开启 4 秒 → 合拢恢复砖块', () => {
   assert.strictEqual(g.runner.state, 'right');
   let h = g.holeAt(1, 15);
   assert.strictEqual(h.phase, 'open');
-  // 4 秒后进入 fill，再 0.45 秒恢复
+  // 6 秒后进入 fill，再 0.45 秒恢复（从开始挖到复原合计约 6.93 秒）
   step(g, E.HOLE_OPEN_TIME - 0.1);
   h = g.holeAt(1, 15);
-  assert.strictEqual(h.phase, 'open', 'still open before 4s');
+  assert.strictEqual(h.phase, 'open', 'still open before 6s');
   step(g, 0.2);
   assert.strictEqual(g.holeAt(1, 15).phase, 'fill');
   step(g, E.HOLE_FILL_TIME + 0.05);
@@ -273,8 +274,8 @@ test('自己掉进坑里，砖块合拢时死亡', () => {
   step(g, 0.4, 'right');
   assert.strictEqual(g.runner.x, 1);
   assert.strictEqual(g.runner.y, 15);
-  // 等待合拢
-  step(g, 6.0);
+  // 等待合拢（按当前洞口时长常量，避免硬编码）
+  step(g, E.HOLE_OPEN_TIME + E.HOLE_FILL_TIME + 0.2);
   assert.ok(['dying', 'dead'].includes(g.state), 'runner died, state=' + g.state);
 });
 
@@ -903,7 +904,7 @@ test('2.2 秘籍·穿墙：可以走进砖块与实心墙，人在墙里也不�
   assert.strictEqual(g.state, 'dying', 'without noclip brick crush kills');
 });
 
-test('2.2 秘籍·大洞：一次凿开 3×3 范围的砖块，4 秒后一起合拢', () => {
+test('2.2 秘籍·大洞：一次凿开 3×3 范围的砖块，6 秒后一起合拢', () => {
   const rows = blankLevel([
     '', '', '', '', '', '', '', '', '', '', '', '', '',
     '&      ',

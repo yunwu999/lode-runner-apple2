@@ -67,7 +67,9 @@
   // 每个主 tick（23Hz）推进一步，共 11/23 ≈ 0.478 秒。
   const DIG_FRAME_SEQ = [0, 1, 2, 2, 3, 4, 4, 5, 6, 6, 7];
   const DIG_TIME = DIG_FRAME_SEQ.length / TICK_FPS;
-  const HOLE_OPEN_TIME = 4.0;
+  // 2.4：由 4.0 秒延长至 6.0 秒（挖洞开始到砖块复原的总时长 +2 秒），
+  // 保证绕路拾取金块后仍能从原洞口返回，不会在回来前合拢（第 19 关等）。
+  const HOLE_OPEN_TIME = 6.0;
   const HOLE_FILL_TIME = 0.45;
   // 守卫困坑晃动：TotalRecall AI v4（默认）shakeTime = [51,3,3,3,3,3]，
   // 共 66 tick = 66/23 ≈ 2.87 秒（源码注释：为还原 Apple II 原版，让跑者能连挖三坑穿过三个守卫）。
