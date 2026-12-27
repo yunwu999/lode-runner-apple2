@@ -1430,12 +1430,13 @@
         const dgx = Math.abs(g.x - r.x);
         const dgy = Math.abs(g.y - r.y);
         if (dgx + dgy > 1) continue; // 同格或四邻格之外一律不碰撞
-        // 跑者从梯子旁边跳下/下落时，正在旁边一列爬梯子的守卫不能抓到他
-        // （只有同一格或非梯子上的守卫才判定接触）
-        if ((r.state === 'fallL' || r.state === 'fallR') && dgx === 1 && dgy === 0) {
-          const guardOnLadder = g.state === 'updown' || this.tile(g.x, g.y) === 'H';
-          if (guardOnLadder) continue;
-        }
+        // 2.5：守卫正在爬梯子（updown 或身处 H 梯格）时，**任何状态**下都绝对不能
+        // 抓到相邻列（梯子两侧）的主角——不只是 fallL/fallR 下落帧，还包括刚落地的
+        // stop、起步离开的 left/right 等帧（旧版只排除 fallL/fallR，落地那一瞬仍会被抓）。
+        // 只有主角与守卫处在同一梯子列（g.x === r.x）时才判定接触；离开梯子站到
+        // 普通地面格的守卫不受此限制，相邻接触依旧致命。
+        const guardOnLadder = g.state === 'updown' || this.tile(g.x, g.y) === 'H';
+        if (guardOnLadder && g.x !== r.x) continue;
         const dx = Math.abs(g.x + g.ox - (r.x + r.ox));
         const dy = Math.abs(g.y + g.oy - (r.y + r.oy));
         if (dx < 0.62 && dy < 0.62) {

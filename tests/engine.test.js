@@ -1007,4 +1007,93 @@ test('2.2 秘籍·吸金：一键收齐全部金块并打开出口', () => {
   assert.strictEqual(g.cheatCollectAll(), false, 'nothing left to collect');
 });
 
+/* ------------------------------------------------------------------ */
+/* 2.5 爬梯守卫与梯子两侧下落                                             */
+/* ------------------------------------------------------------------ */
+
+test('2.5 爬梯守卫绝不抓相邻列主角：覆盖所有主角状态与像素偏移', () => {
+  const rows = blankLevel([
+    '', '', '', '', '', '', '', '', '', '', 'H', '', '', '', '&', '############################',
+  ]);
+  for (let y = 1; y <= 14; y++) rows[y] = rows[y].slice(0, 10) + 'H' + rows[y].slice(11);
+  rows[15] = '############################';
+
+  const g = startGame(rows);
+  const r = g.runner;
+  const guard = g.guards[0] || (g.guards.push(g._makeGuard(10, 11)), g.guards[0]);
+  const states = ['fallL', 'fallR', 'stop', 'left', 'right', 'climbL', 'climbR', 'updown', 'digL', 'digR'];
+  let cases = 0;
+  for (const rs of states) {
+    for (const rx of [9, 11]) {
+      for (const ry of [10, 11, 12]) {
+        for (const rox of [-0.5, -0.4, 0, 0.4, 0.5]) {
+          for (const roy of [-0.4, 0, 0.4]) {
+            for (const gox of [-0.5, 0, 0.5]) {
+              r.x = rx; r.y = ry; r.ox = rox; r.oy = roy; r.state = rs;
+              guard.x = 10; guard.y = 11; guard.ox = gox; guard.oy = 0;
+              guard.state = 'updown'; guard.hidden = false;
+              g.state = 'playing';
+              g._detectCollision();
+              assert.strictEqual(g.state, 'playing',
+                `ladder guard must never catch adjacent runner: ${rs} (${rx},${ry}) ox=${rox} gox=${gox}`);
+              cases++;
+            }
+          }
+        }
+      }
+    }
+  }
+  assert.ok(cases > 1000, 'exhaustive matrix covered');
+
+  // 同一梯子列：落到守卫所在格 / 相邻格仍然会被抓
+  r.x = 10; r.y = 10; r.ox = 0; r.oy = 0.4; r.state = 'fallR';
+  guard.x = 10; guard.y = 11; guard.ox = 0; guard.oy = 0; guard.state = 'updown';
+  g.state = 'playing';
+  g._detectCollision();
+  assert.strictEqual(g.state, 'dying', 'same ladder column falling onto guard still kills');
+
+  // 守卫已离开梯子、站到普通地面格：相邻接触仍然致命
+  const g2 = startGame(rows);
+  const r2 = g2.runner;
+  const gd2 = g2.guards[0] || (g2.guards.push(g2._makeGuard(12, 11)), g2.guards[0]);
+  r2.x = 11; r2.y = 11; r2.ox = 0.45; r2.oy = 0; r2.state = 'fallR';
+  gd2.x = 12; gd2.y = 11; gd2.ox = -0.45; gd2.oy = 0; gd2.state = 'left'; gd2.hidden = false;
+  assert.strictEqual(g2.tile(gd2.x, gd2.y), ' ', 'guard is off the ladder');
+  g2._detectCollision();
+  assert.strictEqual(g2.state, 'dying', 'ground guard still catches adjacent falling runner');
+});
+
+test('2.5 梯子两侧下落实机模拟：与爬梯守卫擦身而过并落地全程不死', () => {
+  const rows = blankLevel([
+    '', '', '', '', '', '', '', '', '', '', 'H', '', '', '', '&', '############################',
+  ]);
+  for (let y = 1; y <= 13; y++) rows[y] = rows[y].slice(0, 10) + 'H' + rows[y].slice(11);
+  rows[14] = '          H#####              '; // 跑者在 x=11 落到 (11,14) 的砖上
+  rows[15] = '############################';
+
+  const g = startGame(rows);
+  const r = g.runner;
+  const guard = g.guards[0] || (g.guards.push(g._makeGuard(10, 10)), g.guards[0]);
+  g.setCheat('on', true);
+  g.setCheat('freeze', true); // 冻结 AI，单独验证擦身与落地帧的碰撞判定
+  guard.x = 10; guard.y = 9; guard.ox = 0; guard.oy = 0; guard.state = 'updown'; guard.hidden = false;
+  r.x = 11; r.y = 2; r.ox = 0; r.oy = 0; r.state = 'fallR';
+  g.setInput('none');
+
+  let passedGuardRow = false;
+  for (let i = 0; i < 180; i++) {
+    g.update(DT);
+    assert.strictEqual(g.state, 'playing', `died at tick ${i}, runner (${r.x},${r.y}) state=${r.state}, guard (${guard.x},${guard.y})`);
+    if (r.y >= 9) passedGuardRow = true;
+    // 守卫沿梯子缓慢上爬，与下落的主角在 9~10 行擦身而过
+    if (i % 12 === 0 && guard.y > 3 && g.tile(guard.x, guard.y - 1) === 'H') {
+      guard.y -= 1;
+    }
+  }
+  assert.ok(passedGuardRow, 'runner actually passed the ladder guard row');
+  assert.strictEqual(r.y, 13, 'runner landed safely on the brick below');
+  assert.strictEqual(r.state, 'stop', 'runner came to rest beside ladder');
+  assert.ok(!g.events.some((e) => e.t === 'die'), 'no die event');
+});
+
 console.log(`\n${passed} tests passed${process.exitCode ? ' (with failures)' : ''}`);

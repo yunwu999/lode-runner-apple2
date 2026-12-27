@@ -1,10 +1,10 @@
 # 工作交接说明 · 淘金者 LODE RUNNER — Apple II 单屏致敬版
 
-> 生成时间：2026-12-26 23:07 (GMT+8) · 最后更新：2026-12-27 16:50 (GMT+8) · 供下一位接手的 AI 快速恢复上下文。
+> 生成时间：2026-12-26 23:07 (GMT+8) · 最后更新：2026-12-27 18:15 (GMT+8) · 供下一位接手的 AI 快速恢复上下文。
 > 工作区根目录：`D:/workboddy/2026-12-26-21-27-19/`
 > 全部沟通使用**简体中文**；技术术语、代码标识符保留原文。
 
-> **当前状态（最新）**：**2.4 版已完成并上线 GitHub Pages**——① 按用户第 19 关截图反馈，`engine.js` 把 `HOLE_OPEN_TIME` 由 `4.0` 延长至 `6.0` 秒（从开始挖到砖块完全复原由约 4.93 秒变为约 **6.93 秒**，即 +2 秒），保证绕路拿宝物后能回到原洞口；标题右下角改为 `VER 2.4`，秘籍大洞说明同步改为 6 秒。② 按用户要求，在 GitHub 仓库提供可直接点开游玩的**单机网页版**：GitHub Pages 根站点 `https://yunwu999.github.io/lode-runner-apple2/`、单文件离线版直链 `https://yunwu999.github.io/lode-runner-apple2/lode-runner-apple2.html`，并把仓库 **Website** 字段直接指向单文件版、README 顶部加显眼游玩按钮；注意 GitHub blob 页只显示源码，需通过 Pages 链接打开。`node tests/engine.test.js` **33 项全过**，CDP 2.4 专项 7 项断言（源码 + 单文件各一遍）全过、旧回归脚本全部 0 报错。快照：`versions/1.0/`、`2.0/`、`2.1/`、`2.2/`、`2.3/`、`2.4/`（对应 zip 同目录）。历史修复见 **第 9 节 9.0.3（2.2）/ 9.0.4（2.3）/ 9.0.5（2.4）**。
+> **当前状态（最新）**：**2.5 版已完成并上线 GitHub Pages**——按用户第 075 关截图反馈，彻底修复「从梯子两侧往下跳时，爬梯警察仍能抓到主角」：2.1 的旧规则只排除 `fallL / fallR` 下落帧，落地瞬间 `stop` 或起步 `left / right` 帧仍会被相邻列爬梯守卫按像素距离误抓。2.5 改为按格判定——**只要守卫在爬梯（`state === 'updown'` 或身处 `H` 梯格），就绝不抓不同列（`g.x !== r.x`）的主角**，覆盖下跳/下落/擦身/落地/起步全部状态；同一梯子列与离开梯子后的碰撞判定不变。`node tests/engine.test.js` **35 项全过**（含 2700 种状态/偏移矩阵 + 实机下落模拟），CDP 2.5 专项 5 项断言（源码/单文件/GitHub Pages 各一遍）全过、0 报错，旧回归全部 0 报错。标题 `VER 2.5`；在线链接见 6.2 节。快照：`versions/1.0/`～`2.5/`（对应 zip 同目录）。历史修复见 **第 9 节 9.0.3（2.2）/ 9.0.4（2.3）/ 9.0.5（2.4）/ 9.0.6（2.5）**。
 
 ---
 
@@ -29,7 +29,8 @@
 10. **2.1 需求（截图反馈）**：① 梯子贴图与墙砖在一起时缺了一截，梯子应压住墙砖而不是被墙砖压住；② 从梯子旁边下落时，不能被旁边正在爬梯子的守卫抓到。
 11. **2.2 需求（截图反馈）**：① 实心墙砖贴图超出自身格范围、会画到黑格里；② 每次过关后不该出现 `Game Over` 字样，应出现庆祝字样（如 `Congratulation`）；③ 版本号与制作人「云雾」放到标题画面右下角；④ 增加隐藏**秘籍模式**（`上上下下左右左右 B A B A` 进入，包含穿过敌人 / 碰到自动弹开 / 瞬间移动 / 穿墙 / 凿开非常大的洞等，发挥想象力）；⑤ 被玩家挖的洞夹死的守卫如果带着宝物，宝物应被墙砖夹消失并按**已被玩家吃掉**判定，不能留在墙砖里。
 12. **2.3 需求（截图反馈）**：「这个 bug 没修复，砖块儿（金块）如果被警察带到这个我打开的洞里，那它就应该自动出现在警察的头顶，如果他头顶也是被我打开的洞，在这个洞关闭的时候，把砖块儿自动就要夹没。不能让砖块被洞关闭的时候还留在这个墙里头。修改好后尝试上传制作分享链接」→ 已修复并重新生成分享链接。
-13. **2.4 需求（截图反馈，当前最新）**：① 「这个打一个砖块儿，然后从开始打到它复原的时间再延长 2 秒。否则这一关过不去，你看左上角这块儿，我打了砖块儿以后绕一圈拿到宝物，再出来的时候，砖块儿已经合拢了，这个砖块儿合拢的时间应该正好在我出来以后一瞬间合拢。」② 「你在 GitHub 仓库里放一个单机网页版。在仓库里浏览时可以直接点开玩。」→ ①② 均已完成，版本号 `VER 2.4`，线上同步至 GitHub Pages。
+13. **2.4 需求（截图反馈）**：① 「这个打一个砖块儿，然后从开始打到它复原的时间再延长 2 秒。否则这一关过不去，你看左上角这块儿，我打了砖块儿以后绕一圈拿到宝物，再出来的时候，砖块儿已经合拢了，这个砖块儿合拢的时间应该正好在我出来以后一瞬间合拢。」② 「你在 GitHub 仓库里放一个单机网页版。在仓库里浏览时可以直接点开玩。」→ ①② 均已完成，版本号 `VER 2.4`，线上同步至 GitHub Pages。
+14. **2.5 需求（截图反馈，当前最新）**：「再检查一下，从梯子两侧往下跳的时候，有时候这个梯子上的警察还是能抓到这个主角。设计成完全不能够，警察不能够在爬梯子的时候抓到从梯子两侧往下跳的主角。截图的这一关又出现了这个问题，一定要把这个解决好。然后你再自己测试一下」（附第 075 关截图：主角在左侧长梯旁下落、梯子上的橙衣守卫与其擦身）→ 已完成，版本号 `VER 2.5`，35 项单测 + CDP 2700 种组合全过，线上同步。
 
 ---
 
@@ -42,7 +43,7 @@
 | 原版音效 | ✅ | WebAudio 实时合成 `born/dead/dig/down/fall/getGold/goldFinish/pass/trap/reborn/ending`；2.2 新增秘籍音效 `cheat/cheatOff/bounce/teleport/cheatGold` |
 | 原版速度 + 手动调速 | ✅ | 默认 1X 原版，5 档 0.61×~1.52×，实时生效并存档 |
 | 梯子侧跳碰撞修复 | ✅ | 按原版 `checkCollision` 四邻格规则，排除对角格误抓 |
-| 自包含单文件网页版 | ✅ | `lode-runner-apple2.html`（2.4 版 590,388 字节，由 `tools/build_single.py` 生成），零外部依赖，file:// 双击可玩；已同步至 GitHub Pages，仓库右侧 **Website** 直接指向单文件版，浏览仓库时可一键打开游玩 |
+| 自包含单文件网页版 | ✅ | `lode-runner-apple2.html`（2.5 版 590,662 字节，由 `tools/build_single.py` 生成），零外部依赖，file:// 双击可玩；已同步至 GitHub Pages，仓库右侧 **Website** 直接指向单文件版，浏览仓库时可一键打开游玩 |
 | 在线分享链接 | ✅ 长期固定 | GitHub Pages `https://yunwu999.github.io/lode-runner-apple2/`、单机网页版直链 `https://yunwu999.github.io/lode-runner-apple2/lode-runner-apple2.html`，见 6.2 节；Cloudflare 临时隧道 `https://stake-deposit-invoice-begun.trycloudflare.com/` 仍为 2.3 版且随会话失效 |
 | 1.0 版冻结备份 | ✅ | `versions/1.0/`（完整源码 + 单文件版 + 测试，1.1M）与 `versions/lode-runner-1.0.zip`（301,810 字节） |
 | 2.0 三条 bug 修复 | ✅ | 困坑停留 2.87s、挖洞 11 步帧序列、开场等待按键 + 主角慢速闪烁；快照 `versions/2.0/` 与 `versions/lode-runner-2.0.zip` |
@@ -53,6 +54,8 @@
 | **2.3 版定版备份** | ✅ | `versions/2.3/`（完整源码 + 单文件版 + 测试 + 工具）与 `versions/lode-runner-2.3.zip`（354,449 字节） |
 | **2.4 洞口时长 +2 秒** | ✅ | `HOLE_OPEN_TIME` 4.0→6.0（总时长约 6.93 秒），`VER 2.4`；33 项测试全过，CDP 2.4 专项 7 项全过，详见 9.0.5 |
 | **2.4 版定版备份** | ✅ | `versions/2.4/` 与 `versions/lode-runner-2.4.zip`（357,745 字节） |
+| **2.5 爬梯守卫碰撞修复** | ✅ | 爬梯守卫绝不抓不同列主角（全状态），35 项测试全过，CDP 2.5 专项 5 项全过，详见 9.0.6 |
+| **2.5 版定版备份** | ✅ | `versions/2.5/` 与 `versions/lode-runner-2.5.zip` |
 
 ---
 
@@ -62,19 +65,19 @@
 
 | 文件 | 职责 |
 | --- | --- |
-| `index.html` | 页面结构：舞台 canvas（280×192）、工具栏（含 `#btnSpeed`、默认隐藏的秘籍徽标 `#cheatBadge`）、触屏键、标题/选关/说明/暂停/失败/通关/秘籍面板（`#ovCheat`，默认隐藏）覆盖层、暂停面板 `#speedPicker`、标题右下角署名 `.title-credit`（VER 2.4 · 制作人 云雾）；`<head>` 第 8 行已加 workbuddy-analytics CDN 标签 |
+| `index.html` | 页面结构：舞台 canvas（280×192）、工具栏（含 `#btnSpeed`、默认隐藏的秘籍徽标 `#cheatBadge`）、触屏键、标题/选关/说明/暂停/失败/通关/秘籍面板（`#ovCheat`，默认隐藏）覆盖层、暂停面板 `#speedPicker`、标题右下角署名 `.title-credit`（VER 2.5 · 制作人 云雾）；`<head>` 第 8 行已加 workbuddy-analytics CDN 标签 |
 | `style.css` | 全部界面样式与响应式（宽屏竖排工具栏、触屏横屏让出控制区、速度选择器 `.speed-picker`、`.title-credit`、`.cheat-badge` / `.cheat-*` 秘籍面板样式等）；`@font-face` 引用 `assets/fonts/PressStart2P-Regular.ttf` |
 | `levels.js` | 434 关数据 + 5 个关卡集元信息（IIFE 挂 `window.LODE_PACKS`，同时 `module.exports`） |
-| `engine.js` | 纯逻辑规则引擎，无 DOM，可在 Node 直接测试；2.2 新增 `cheat` 状态与 `isCheat/setCheat/toggleCheat/applyCheat/cheatTeleport/cheatCollectAll`、`CHEAT_SEQ/CHEAT_DEFAULT/isCheatSequence`、`_bounceGuard`；2.3 新增 `_crushGoldAt(x, y)`（`_updateHoles` 在洞口合拢成 `#` 后调用，把该格可见金块夹没并按已吃结算）；2.4 `HOLE_OPEN_TIME` 由 4.0 改为 6.0（洞口时间 +2 秒）；暴露 `window.LodeEngine` / `module.exports` |
+| `engine.js` | 纯逻辑规则引擎，无 DOM，可在 Node 直接测试；2.2 新增 `cheat` 状态与 `isCheat/setCheat/toggleCheat/applyCheat/cheatTeleport/cheatCollectAll`、`CHEAT_SEQ/CHEAT_DEFAULT/isCheatSequence`、`_bounceGuard`；2.3 新增 `_crushGoldAt(x, y)`（`_updateHoles` 在洞口合拢成 `#` 后调用，把该格可见金块夹没并按已吃结算）；2.4 `HOLE_OPEN_TIME` 由 4.0 改为 6.0（洞口时间 +2 秒）；2.5 `_detectCollision` 改为「守卫在爬梯（updown 或 H 梯格）时绝不抓不同列主角」，彻底消除落地/起步帧被相邻列爬梯守卫误抓；暴露 `window.LodeEngine` / `module.exports` |
 | `render.js` | 280×192 画布渲染：字符点阵精灵（内联 `const DATA = {...}`）、洞口动画、HUD 字形、橙色 `CONGRATULATIONS` 过关横幅（`BANNER_TEXT/BANNER_W/BANNER_H`）、圆形擦除、选关静态预览；暴露 `window.LodeRender` |
 | `audio.js` | WebAudio 实时音效合成，`window.LodeAudio.Sound`（2.2 新增 `cheat / cheatOff / bounce / teleport / cheatGold`） |
 | `main.js` | 界面状态机、输入、存档（`localStorage` 键 `lode_runner_apple2_v1`）、固定步长主循环、调速、全屏；2.2 新增秘籍序列检测（`CHEAT_KEYMAP` / `cheatSeqBuf` / `cheatState`，不写存档）、`openCheatPanel/closeCheatPanel/refreshCheatUI`、秘籍快捷键 `C / T / G` 与面板数字键 `1-6` |
-| `lode-runner-apple2.html` | **可分享的单文件版**：由 `python tools/build_single.py` 生成（2.4 版 590,388 字节），内联 5 个 JS + CSS + 字体 base64 + favicon data URI，**不含 analytics 标签**（离线分享用，零网络请求）；`dist-surge/index.html` 为其副本；已推送到 GitHub Pages 并作为仓库 Website 直开入口 |
+| `lode-runner-apple2.html` | **可分享的单文件版**：由 `python tools/build_single.py` 生成（2.5 版 590,662 字节），内联 5 个 JS + CSS + 字体 base64 + favicon data URI，**不含 analytics 标签**（离线分享用，零网络请求）；`dist-surge/index.html` 为其副本；已推送到 GitHub Pages 并作为仓库 Website 直开入口 |
 | `tools/build_single.py` | 单文件版打包脚本（已用 1.0 源码验证可逐字节复现旧文件）；修改源码后运行即可同步单文件版 |
 | `README.md` | 使用说明、操作、速度档位、2.0/2.1/2.2 更新说明、关卡来源、技术结构与测试说明 |
 | `HANDOFF.md` | 本交接说明 |
 | `assets/favicon.svg`、`assets/fonts/` | 站点图标、Press Start 2P 字体与 OFL 许可 |
-| `tests/engine.test.js` | 33 项 Node 引擎测试（含 3 项 2.0 回归 + 1 项 2.1 回归 + 9 项 2.2 回归：被埋携金、秘籍序列、穿敌/弹开/穿墙/大洞/冻结/瞬移/吸金 + 2 项 2.3 回归：头顶洞口合拢夹金、掉进洞口的金块合拢夹金） |
+| `tests/engine.test.js` | 35 项 Node 引擎测试（含 3 项 2.0 回归 + 1 项 2.1 回归 + 9 项 2.2 回归：被埋携金、秘籍序列、穿敌/弹开/穿墙/大洞/冻结/瞬移/吸金 + 2 项 2.3 回归：头顶洞口合拢夹金、掉进洞口的金块合拢夹金 + 2 项 2.5 回归：2700 种状态/偏移矩阵 + 梯子两侧下落实机模拟） |
 | `.workbuddy-ai/memory/2026-12-26.md`、`2026-12-27.md` | 当日工作日志（追加式） |
 | `versions/1.0/` | **1.0 冻结版完整源码快照**（12-26 23:32 生成），含 `index.html`、`style.css`、`levels.js`、`engine.js`、`render.js`、`audio.js`、`main.js`、`lode-runner-apple2.html`、`README.md`、`assets/`、`tests/` |
 | `versions/lode-runner-1.0.zip` | 1.0 冻结版压缩包（301,810 字节），便于分享或直接回滚 |
@@ -328,6 +331,18 @@ CDP 实测：`C:/Users/jjian/AppData/Local/Temp/cdp_v22.mjs`（源码 http 版�
 | 测试 | `node tests/engine.test.js` **33 项全过**：更新 `2.4 挖坑` 用例直接断言 `HOLE_OPEN_TIME === 6.0`，`自己掉进坑里` 用例改用 `HOLE_OPEN_TIME + HOLE_FILL_TIME` 常量避免硬编码 |
 | CDP | `cdp_v24.mjs`（local / single / pages 三模式）各 7 项断言全过、0 报错：`VER 2.4 · 制作人 云雾`、`HOLE_OPEN_TIME === 6.0`、5.5s 仍 `open`、触发 `holeFilling`、7.05s 完全复原 `#`、秘籍说明 6 秒。旧脚本 `cdp_v22`（版本断言改为 2.4）、`cdp_v22_single`、`cdp_v21`、`cdp_v2`、`cdp_e2e`、`cdp_single` 全部复跑 0 报错 |
 | 同步 | `index.html`、`engine.js`、`tests/engine.test.js`、单文件版 `lode-runner-apple2.html`（590,388 字节）与 `dist-surge/index.html`、`README.md`、本文件、`versions/2.4/` 与 `versions/lode-runner-2.4.zip`、GitHub Pages 线上版本 |
+
+### 9.0.6 2.5 爬梯守卫绝不抓梯子两侧下落主角（2026-12-27 18:15，✅ 已完成并上线）
+
+> 用户原话：「再检查一下，从梯子两侧往下跳的时候，有时候这个梯子上的警察还是能抓到这个主角。设计成完全不能够，警察不能够在爬梯子的时候抓到从梯子两侧往下跳的主角。截图的这一关又出现了这个问题，一定要把这个解决好。然后你再自己测试一下」（附截图：LEVEL 075 = PROFESSIONAL #75，主角在左侧长梯 x=2 右侧 x=3 下落、梯上守卫与其同高度擦身）
+
+| 项 | 内容 |
+| --- | --- |
+| 根因 | 2.1 的豁免只覆盖 `r.state === 'fallL' \|\| 'fallR'` 且 `dgx === 1 && dgy === 0`。扫描全部主角状态发现：落地那一帧 `_runnerTick` 会把 `r.state` 置为 `'stop'`（以及起步离开的 `left / right`），此时相邻列 `dgx=1,dgy=0` 且像素中心距离 < 0.62 格仍会触发 `_killRunner('guard')`——视觉上就是「爬梯警察在主角落地/擦身瞬间抓到他」 |
+| 修复 | `engine.js` `_detectCollision` 将窄条件改为按格判定：`const guardOnLadder = g.state === 'updown' \|\| this.tile(g.x, g.y) === 'H'; if (guardOnLadder && g.x !== r.x) continue;`。只要守卫在爬梯（或身处 H 梯格），就绝不抓任何不同列的主角，与主角状态（下落/落地/起步/行走/爬绳/挖坑）和双方 `ox / oy` 像素偏移完全无关；主角落入守卫所在的**同一梯子列**、或守卫已离开梯子站到普通地面格时，原碰撞规则不变 |
+| 测试 | `node tests/engine.test.js` 新增 2 项（共 **35 项全过**）：`2.5 爬梯守卫绝不抓相邻列主角：覆盖所有主角状态与像素偏移`（10 状态 × 相邻两列 × 3 行 × 5 主角 ox × 3 主角 oy × 3 守卫 ox = 2700 组合，另验证同梯子列下落到守卫仍死、离梯守卫相邻仍死）；`2.5 梯子两侧下落实机模拟：与爬梯守卫擦身而过并落地全程不死`（180 帧逐帧推进 + 守卫沿梯缓慢上爬） |
+| CDP | `cdp_v25.mjs`（local / single / pages 三模式）各 5 项断言全过、0 报错：标题 `VER 2.5 · 制作人 云雾`；加载真实关卡 PROFESSIONAL #75，守卫置于左梯 x=2、主角从 x=3 下落经过守卫行并平稳落到 y=14，全程 0 `die` 事件；2700 组合逐格判定 0 抓捕；守卫离梯后相邻接触仍致命。旧脚本 `cdp_v24`（版本断言改 2.5）、`cdp_v22`（改 2.5）、`cdp_v22_single`、`cdp_v21`、`cdp_v2`、`cdp_e2e`、`cdp_single` 全部复跑 0 报错 |
+| 同步 | `index.html`（`VER 2.5`）、`engine.js`、`tests/engine.test.js`、单文件版 `lode-runner-apple2.html`（590,662 字节）与 `dist-surge/index.html`、`README.md`、本文件、`versions/2.5/` 与 `versions/lode-runner-2.5.zip`、GitHub Pages 线上版本 |
 
 以下 9.1–9.4 为 2.0 修复前的分析与原计划，保留作参考（其中「当前代码」均为 1.0 旧值）。
 
