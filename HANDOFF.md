@@ -56,7 +56,7 @@
 | **2.4 洞口时长 +2 秒** | ✅ | `HOLE_OPEN_TIME` 4.0→6.0（总时长约 6.93 秒），`VER 2.4`；33 项测试全过，CDP 2.4 专项 7 项全过，详见 9.0.5 |
 | **2.4 版定版备份** | ✅ | `versions/2.4/` 与 `versions/lode-runner-2.4.zip`（357,745 字节） |
 | **2.5 爬梯守卫碰撞修复** | ✅ | 爬梯守卫绝不抓不同列主角（全状态），35 项测试全过，CDP 2.5 专项 5 项全过，详见 9.0.6 |
-| **2.5 版定版备份（最终）** | ✅ | `versions/2.5/` 与 `versions/lode-runner-2.5.zip`（含 9.0.7 全部补充修复，字节数见 9.0.7） |
+| **2.5 版定版备份（最终）** | ✅ | `versions/2.5/` 与 `versions/lode-runner-2.5.zip`（366,496 字节，含 9.0.7 全部补充修复） |
 
 ---
 
@@ -359,7 +359,7 @@ CDP 实测：`C:/Users/jjian/AppData/Local/Temp/cdp_v22.mjs`（源码 http 版�
 | 测试（梯子） | `node tests/engine.test.js` 新增 `2.6 真实第 075 关：守卫从梯子横迈半步追击时，不得抓到梯子旁下落的跑者`（10 组守卫/主角行号 + 真实 AI）；更新旧测试「守卫从梯子迈入跑者格但跑者还在下落」的预期为不抓、落地后仍致命。434 关 × 2 侧共 532 次下落宽限窗口模拟，贴梯守卫在下落期间致死 0（仅 2 例同梯列落向守卫的合法碰撞） |
 | 测试（宝箱） | 新增 2 项：`2.6 守卫掉陷阱时无论 goldTimer 为何，宝箱 100% 顶到头顶、绝不留在坑里`（`goldTimer = -3 … 22` 共 26 种值，每次 `gold.visible && gold.x===5 && gold.y===13 && collected===0`）、`2.6 守卫掉陷阱宝箱顶到头顶洞口：合拢时仍按已吃夹没（兼容 2.3）`。**总计 38 项单测全过** |
 | CDP | `cdp_v26.mjs`（local / single 各 4 项断言全过、0 报错）：真实关卡 PROFESSIONAL #75 守卫横迈半步追击时下落不死、主角从爬梯半路往外跳并下落不死、守卫彻底离梯且主角站稳时正常碰撞仍致命。`cdp_v26_gold.mjs`（local / single 各 4 项断言全过、0 报错）：26 种 `goldTimer` 宝箱 100% 在 `(5,13)`、画布头顶格采样到橙/白金块像素、宝箱坐标不在坑内。旧脚本 `cdp_v25 / cdp_v24 / cdp_v22 / cdp_v21 / cdp_v2 / cdp_e2e / cdp_single` 全部复跑 0 报错 |
-| 同步与上传 | **已上传 GitHub Pages（18:45）**：`engine.js`、`tests/engine.test.js`、单文件版 `lode-runner-apple2.html`（592,435 字节）与 `dist-surge/index.html`、`README.md`、本文件、`versions/2.5/` 与 `versions/lode-runner-2.5.zip` 全部同步为最终定版；版本号保持 `VER 2.5`，curl + CDP 验证线上首页/单文件含本次修复 |
+| 同步与上传 | **已上传 GitHub Pages（18:45）**：`engine.js`、`tests/engine.test.js`、单文件版 `lode-runner-apple2.html`（592,435 字节）与 `dist-surge/index.html`、`README.md`、本文件、`versions/2.5/` 与 `versions/lode-runner-2.5.zip`（366,496 字节）全部同步为最终定版；版本号保持 `VER 2.5`，curl + CDP 验证线上首页/单文件含本次修复 |
 
 以下 9.1–9.4 为 2.0 修复前的分析与原计划，保留作参考（其中「当前代码」均为 1.0 旧值）。
 
