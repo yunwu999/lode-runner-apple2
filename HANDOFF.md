@@ -52,7 +52,7 @@
 | **2.3 洞合拢夹金修复** | ✅ | 头顶洞口合拢时金块随墙砖夹没并按已吃结算（`_crushGoldAt`）；33 项测试全过，CDP 2.3 专项 12 项全过，详见 9.0.4 |
 | **2.3 版定版备份** | ✅ | `versions/2.3/`（完整源码 + 单文件版 + 测试 + 工具）与 `versions/lode-runner-2.3.zip`（354,449 字节） |
 | **2.4 洞口时长 +2 秒** | ✅ | `HOLE_OPEN_TIME` 4.0→6.0（总时长约 6.93 秒），`VER 2.4`；33 项测试全过，CDP 2.4 专项 7 项全过，详见 9.0.5 |
-| **2.4 版定版备份** | ✅ | `versions/2.4/` 与 `versions/lode-runner-2.4.zip`（字节数见第 3 节） |
+| **2.4 版定版备份** | ✅ | `versions/2.4/` 与 `versions/lode-runner-2.4.zip`（357,745 字节） |
 
 ---
 
@@ -175,7 +175,7 @@
 - 已通过 GitHub Git Data API 推送 2.3 版完整项目（15 个文件 + `.nojekyll`）：`index.html`、`style.css`、`levels.js`、`engine.js`、`render.js`、`audio.js`、`main.js`、`lode-runner-apple2.html`（单文件离线版）、`README.md`、`HANDOFF.md`、`assets/`、`tests/`、`tools/`，提交 `4ff20d6`。
 - 已开启 GitHub Pages（main 分支根目录）：**长期分享链接 `https://yunwu999.github.io/lode-runner-apple2/`**；单文件版直链 `https://yunwu999.github.io/lode-runner-apple2/lode-runner-apple2.html`；仓库页 `https://github.com/yunwu999/lode-runner-apple2`。
 - 桌面 PAT 文件 `C:/Users/jjian/Desktop/.gh_pat` 由用户保存，建议用户用完后自行删除或吊销；本次没有在对话中显示或留存令牌。
-- **2.4 更新（16:50）**：已把 2.4 版全部文件重新推送至同一仓库并覆盖 Pages 内容；仓库 `homepage`（右侧 **Website**）设置为单文件版直链 `https://yunwu999.github.io/lode-runner-apple2/lode-runner-apple2.html`，`README.md` 顶部也加入「在线直接玩」按钮 + blob 页只显示源码的说明，浏览仓库即可一键点开单机网页版游玩。
+- **2.4 更新（16:50）**：已把 2.4 版全部文件重新推送至同一仓库并覆盖 Pages 内容（commit `358f0e95c5ecb9c9504e101749454a732faa5b4e`）；仓库 `homepage`（右侧 **Website**）设置为单文件版直链 `https://yunwu999.github.io/lode-runner-apple2/lode-runner-apple2.html`，`README.md` 顶部也加入「在线直接玩」按钮 + blob 页只显示源码的说明，浏览仓库即可一键点开单机网页版游玩。curl + CDP 验证线上首页、单文件版、`engine.js` 均为 2.4（`VER 2.4`、`HOLE_OPEN_TIME = 6.0`、0 报错）。
 
 ### 6.1 历史：WorkBuddy Sites 两次失败与外部托管探索（12-26 23:29）
 
