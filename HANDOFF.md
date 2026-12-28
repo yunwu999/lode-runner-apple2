@@ -1,10 +1,10 @@
 # 工作交接说明 · 淘金者 LODE RUNNER — Apple II 单屏致敬版
 
-> 生成时间：2026-12-26 23:07 (GMT+8) · 最后更新：2026-12-28 15:10 (GMT+8) · 供下一位接手的 AI 快速恢复上下文。
+> 生成时间：2026-12-26 23:07 (GMT+8) · 最后更新：2026-12-28 14:50 (GMT+8) · 供下一位接手的 AI 快速恢复上下文。
 > 工作区根目录：`D:/workboddy/2026-12-26-21-27-19/`
 > 全部沟通使用**简体中文**；技术术语、代码标识符保留原文。
 
-> **当前状态（最新，2026-12-28 15:10）**：**3.0 定版已完成、通过全部测试并上传 GitHub Pages（现网即 3.0）。** 在 9.0.9 调整版基础上新增：① **版权与使用声明**（根目录 `LICENSE`，中英双语：非商业学生作品、禁止未授权商业开发与应用、关卡与第三方内容说明、免责声明；README 顶部与「使用与分发说明」同步）；② **设置页新增版权声明卡片 + 支持作者卡片**（`#ovSettings` 底部 `.settings-meta`：`.settings-copy`、`.settings-support`、`#btnOpenDonate`）；③ **支持作者捐助页 `#ovDonate`**（`.modal-donate`，中英双语：学生自述、支付宝收款码（中国大陆）、PayPal（海外推荐渠道）、为何推荐 PayPal、自愿捐助 / 不构成商业授权 / 未成年需家长同意的声明、GitHub 联系方式）；④ **配置集中在 `donate.js`**（`alipayQr / paypal / kofi`，默认 `alipayQr: 'assets/alipay-qr.png'` 但仓库尚未放图 → 显示「收款码即将补充 / Alipay QR coming soon」占位；`paypal: ''` → 显示「PayPal 通道即将开通 / coming soon」占位；`main.js` 校验 `https://` 链接与 `assets/...` / data URI 图片，非法配置自动回退）；⑤ `tools/build_single.py` 加入 `donate.js`，并在存在 `assets/alipay-qr.*` 时自动内联为 data URI；⑥ 仓库 **Website / homepage 改为 `https://yunwu999.github.io/lode-runner-apple2/`**（主站直接可玩，单文件直链 `.../lode-runner-apple2.html` 同步更新），README「立即游玩」置顶两个链接。验证：`tests/modes.test.js` **42 项全过**、`tests/engine.test.js` **38 项全过**（`engine.js` 与 `versions/2.5/engine.js` 逐字节一致，SHA-256 `30a960e4…5549`）；CDP `cdp_v32.mjs`（local / single / pages / pages-single 及 `local layout` 4 视口）全部 ALL PASSED、`cdp_v31.mjs`（local / single / pages / pages-single）ALL PASSED、`cdp_v31_layout.mjs` 6 视口全过；旧回归全部通过 0 报错。单文件 `lode-runner-apple2.html` **701,883 字节**，已同步 `dist-surge/index.html`。详细见 **9.0.10**（9.0.9 为规则调整与首页 / 选关 / 设置页重构，9.0.8 为 3.0 初版记录）。
+> **当前状态（最新，2026-12-28 14:50）**：**3.0 定版已完成、通过全部测试并上传 GitHub Pages（现网即 3.0）。** 在 9.0.9 调整版基础上新增：① **版权与使用声明**（根目录 `LICENSE`，中英双语：非商业学生作品、禁止未授权商业开发与应用、关卡与第三方内容说明、免责声明；README 顶部与「使用与分发说明」同步）；② **设置页新增版权声明卡片 + 支持作者卡片**（`#ovSettings` 底部 `.settings-meta`：`.settings-copy`、`.settings-support`、`#btnOpenDonate`）；③ **支持作者捐助页 `#ovDonate`**（`.modal-donate`，中英双语：学生自述、支付宝收款码（中国大陆）、PayPal（海外推荐渠道）、为何推荐 PayPal、自愿捐助 / 不构成商业授权 / 未成年需家长同意的声明、GitHub 联系方式）；④ **配置集中在 `donate.js`**（`alipayQr / paypal / kofi`，默认 `alipayQr: 'assets/alipay-qr.png'` 但仓库尚未放图 → 显示「收款码即将补充 / Alipay QR coming soon」占位；`paypal: ''` → 显示「PayPal 通道即将开通 / coming soon」占位；`main.js` 校验 `https://` 链接与 `assets/...` / data URI 图片，非法配置自动回退）；⑤ `tools/build_single.py` 加入 `donate.js`，并在存在 `assets/alipay-qr.*` 时自动内联为 data URI；⑥ 仓库 **Website / homepage 改为 `https://yunwu999.github.io/lode-runner-apple2/`**（主站直接可玩，单文件直链 `.../lode-runner-apple2.html` 同步更新），README「立即游玩」置顶两个链接。验证：`tests/modes.test.js` **42 项全过**、`tests/engine.test.js` **38 项全过**（`engine.js` 与 `versions/2.5/engine.js` 逐字节一致，SHA-256 `30a960e4…5549`）；CDP `cdp_v32.mjs`（local / single / pages / pages-single 及 `local layout` 4 视口）全部 ALL PASSED、`cdp_v31.mjs`（local / single / pages / pages-single）ALL PASSED、`cdp_v31_layout.mjs` 6 视口全过；旧回归全部通过 0 报错。单文件 `lode-runner-apple2.html` **701,883 字节**，已同步 `dist-surge/index.html`。详细见 **9.0.10**（9.0.9 为规则调整与首页 / 选关 / 设置页重构，9.0.8 为 3.0 初版记录）。
 >
 > **上一版本（2.5，历史记录，GitHub Pages 现网已被 3.0 取代）**：**2.5 版最终定版并已上线 GitHub Pages**（版本号保持 `VER 2.5`，含 2.5 / 2.6 全部补充修复）——① 爬梯守卫绝不抓从梯子两侧下落 / 半路往外跳的主角：2.5 按格判定「爬梯守卫不抓不同列主角」，2.6 追加 `fallGrace = 0.28s` 与「守卫刚横迈出梯格、身体仍贴梯（`g.x±1` 为 H）时，主角下落窗口内一律不抓」；② 守卫带宝箱掉进陷阱时宝箱 **100%** 顶到守卫头顶（根因 `goldTimer === 0` 时 `_dropGoldAt` 先把金块丢进洞口），头顶也是洞口时合拢仍按已吃夹没（兼容 2.3）。线上复验（12-27 18:49）通过，最终提交 `1af8e797bf6cba7b22917b85686c899d496ecca1`。在线链接见 6.2 节；详细修复见 **第 9 节 9.0.3（2.2）/ 9.0.4（2.3）/ 9.0.5（2.4）/ 9.0.6（2.5）/ 9.0.7（2.5 收尾补充修复，已上传）**。
 
@@ -62,7 +62,7 @@
 | **2.4 版定版备份** | ✅ | `versions/2.4/` 与 `versions/lode-runner-2.4.zip`（357,745 字节） |
 | **2.5 爬梯守卫碰撞修复** | ✅ | 爬梯守卫绝不抓不同列主角（全状态），35 项测试全过，CDP 2.5 专项 5 项全过，详见 9.0.6 |
 | **2.5 版定版备份（最终）** | ✅ | `versions/2.5/` 与 `versions/lode-runner-2.5.zip`（366,877 字节，含 9.0.7 全部补充修复） |
-| **3.0 双人模式（定版，已上线）** | ✅ 已上传 GitHub Pages（12-28 15:xx） | 新增 `modes.js`（`CopGame` 警察模式 / `ThiefDuelGame` 双小偷模式，继承冻结的 `engine.js`）；**调整版**：警察互穿、取消警察打洞、小偷 3 条命 + 上方随机重生、双小偷出生点可移动筛选、自杀重生 `B / N` + 状态条按钮、P2 小偷改绿色；**界面**：全新首页（单人 / 警察模式 / 双小偷模式 / 设置）→ 第二页选关（模式条）→ 开局，键位 / 速度 / 音效 / 全屏 / 三种模式规则进「设置与说明」页；**定版新增**：`LICENSE`、设置页版权声明 + 支持作者卡片、`#ovDonate` 双语捐助页、`donate.js`；`tests/modes.test.js` 42 项全过、`engine.test.js` 38 项全过；CDP `cdp_v31`（local + single + pages + pages-single）、`cdp_v31_layout`（6 视口）、`cdp_v32`（捐助页，local + single + pages + pages-single + 4 视口布局）与旧回归全过；`lode-runner-apple2.html` 701,883 字节已同步 `dist-surge/index.html`；详见 9.0.10（9.0.9 为规则调整与界面重构，9.0.8 为初版记录） |
+| **3.0 双人模式（定版，已上线）** | ✅ 已上传 GitHub Pages（12-28 14:50） | 新增 `modes.js`（`CopGame` 警察模式 / `ThiefDuelGame` 双小偷模式，继承冻结的 `engine.js`）；**调整版**：警察互穿、取消警察打洞、小偷 3 条命 + 上方随机重生、双小偷出生点可移动筛选、自杀重生 `B / N` + 状态条按钮、P2 小偷改绿色；**界面**：全新首页（单人 / 警察模式 / 双小偷模式 / 设置）→ 第二页选关（模式条）→ 开局，键位 / 速度 / 音效 / 全屏 / 三种模式规则进「设置与说明」页；**定版新增**：`LICENSE`、设置页版权声明 + 支持作者卡片、`#ovDonate` 双语捐助页、`donate.js`；`tests/modes.test.js` 42 项全过、`engine.test.js` 38 项全过；CDP `cdp_v31`（local + single + pages + pages-single）、`cdp_v31_layout`（6 视口）、`cdp_v32`（捐助页，local + single + pages + pages-single + 4 视口布局）与旧回归全过；`lode-runner-apple2.html` 701,883 字节已同步 `dist-surge/index.html`；详见 9.0.10（9.0.9 为规则调整与界面重构，9.0.8 为初版记录） |
 | **版权声明与支持作者捐助页** | ✅ 已上线 | `LICENSE`（中英双语非商业声明）；设置页底部 `.settings-meta`：`.settings-copy`（版权声明）+ `.settings-support`（支持作者，`#btnOpenDonate`）；`#ovDonate` 捐助页（支付宝 / PayPal 双栏、中英双语、占位回退）；`donate.js` 配置（`alipayQr / paypal / kofi`）；详见 9.0.10 |
 | **3.0 版定版快照** | ✅ | `versions/3.0/`（完整源码 + 单文件版 + 测试 + 工具 + `LICENSE` + `donate.js`）与 `versions/lode-runner-3.0.zip`（约 450 KB，已重新打包） |
 
@@ -104,7 +104,7 @@
 | `versions/lode-runner-2.3.zip` | 2.3 定版压缩包（354,449 字节） |
 | `versions/2.4/`、`versions/lode-runner-2.4.zip` | **2.4 定版完整源码快照**与压缩包（357,745 字节） |
 | `versions/2.5/`、`versions/lode-runner-2.5.zip` | **2.5 最终定版完整源码快照**与压缩包（366,877 字节，含 9.0.7 全部补充修复） |
-| `versions/3.0/` | **3.0 定版完整源码快照**（12-28 15:10 重新同步，含 `modes.js`、`donate.js`、`LICENSE`、`tests/modes.test.js`、`tools/`、3.0 单文件版 `lode-runner-apple2.html`（701,883 字节）、`README.md`、`HANDOFF.md`、`assets/`）；已上传 GitHub Pages |
+| `versions/3.0/` | **3.0 定版完整源码快照**（12-28 14:50 重新同步，含 `modes.js`、`donate.js`、`LICENSE`、`tests/modes.test.js`、`tools/`、3.0 单文件版 `lode-runner-apple2.html`（701,883 字节）、`README.md`、`HANDOFF.md`、`assets/`）；已上传 GitHub Pages |
 | `versions/lode-runner-3.0.zip` | 3.0 定版压缩包（约 450 KB，`3.0/` 目录结构，已重新打包并校验 SHA-256 与根目录一致），便于分享或直接回滚 |
 | `.wbapp_W0N5Nuii7bNWLrpCosHtXd.genie`、`.workbuddy/` | **发布工具创建的应用绑定记录，请勿删除**（见第 6 节） |
 
@@ -199,7 +199,7 @@
 - 桌面 PAT 文件 `C:/Users/jjian/Desktop/.gh_pat` 由用户保存，建议用户用完后自行删除或吊销；本次没有在对话中显示或留存令牌。
 - **2.4 更新（16:50）**：已把 2.4 版全部文件重新推送至同一仓库并覆盖 Pages 内容（commit `358f0e95c5ecb9c9504e101749454a732faa5b4e`）；仓库 `homepage`（右侧 **Website**）设置为单文件版直链 `https://yunwu999.github.io/lode-runner-apple2/lode-runner-apple2.html`，`README.md` 顶部也加入「在线直接玩」按钮 + blob 页只显示源码的说明，浏览仓库即可一键点开单机网页版游玩。curl + CDP 验证线上首页、单文件版、`engine.js` 均为 2.4（`VER 2.4`、`HOLE_OPEN_TIME = 6.0`、0 报错）。
 - **2.5 更新（12-27 18:45）**：最终提交 `1af8e797bf6cba7b22917b85686c899d496ecca1`，线上首页与单文件直链均为 2.5。
-- **3.0 定版更新（12-28 15:xx）**：通过 GitHub Git Data API 推送 3.0 定版全部文件（含新增 `modes.js`、`donate.js`、`LICENSE`、`tests/modes.test.js`），仓库 `homepage`（**Website**）改为 **主站 `https://yunwu999.github.io/lode-runner-apple2/`**（打开即玩，首页为 3.0 新首页），单文件直链 `https://yunwu999.github.io/lode-runner-apple2/lode-runner-apple2.html` 同步为 701,883 字节；Pages 构建后 curl + CDP `pages` / `pages-single` 复验 3.0 定版（`VER 3.0`、`ovDonate`、双人模式、版权声明）通过。最终提交 `PENDING`。详见 9.0.10。
+- **3.0 定版更新（12-28 14:50）**：通过 GitHub Git Data API 推送 3.0 定版全部文件（含新增 `modes.js`、`donate.js`、`LICENSE`、`tests/modes.test.js`），仓库 `homepage`（**Website**）改为 **主站 `https://yunwu999.github.io/lode-runner-apple2/`**（打开即玩，首页为 3.0 新首页），单文件直链 `https://yunwu999.github.io/lode-runner-apple2/lode-runner-apple2.html` 同步为 701,883 字节；Pages 构建后 curl + CDP `pages` / `pages-single` 复验 3.0 定版（`VER 3.0`、`ovDonate`、双人模式、版权声明）通过。内容提交 `8705fa121b4806a65c15668ff3493be6615add02`（2026-12-28 14:47 GMT+8 推送；随后仅回填本文件哈希的文档提交为 HEAD，Pages 已复验通过）。详见 9.0.10。
 
 ### 6.1 历史：WorkBuddy Sites 两次失败与外部托管探索（12-26 23:29）
 
@@ -429,7 +429,7 @@ CDP 实测：`C:/Users/jjian/AppData/Local/Temp/cdp_v22.mjs`（源码 http 版�
 | 单文件与备份 | `python tools/build_single.py` → `lode-runner-apple2.html` **684,535 字节**，已复制 `dist-surge/index.html`；`versions/3.0/` 与 `versions/lode-runner-3.0.zip` 已重新打包（与根目录 SHA-256 校验一致）；`README.md` 已更新 3.0 调整版说明、键位表（含 `B / N`）、规则与平衡设计、`modes.js` 技术说明、42 项单测与 `cdp_v31 / cdp_v31_layout` 说明 |
 | 尚未做（等用户测试确认） | **未上传 GitHub**。用户测试通过并同意后：① 同步 `versions/3.0/` 与本文件后重新打包 zip；② `git add/commit/push` 到 `yunwu999/lode-runner-apple2`（或继续用 GitHub Git Data API + 桌面 PAT）并等待 Pages 构建；③ 线上复验首页 / 选关页 / 设置页 / 双人两种模式（可给 `cdp_v31.mjs` 加 `pages` 模式）与单文件直链；④ 回填最终提交哈希到本文件 |
 
-### 9.0.10 3.0 定版：版权声明 + 支持作者捐助页 + 主站直接可玩（2026-12-28 15:10，✅ 已完成、全部验证并上传 GitHub Pages）
+### 9.0.10 3.0 定版：版权声明 + 支持作者捐助页 + 主站直接可玩（2026-12-28 14:50，✅ 已完成、全部验证并上传 GitHub Pages）
 
 > 用户原话见第 1 节第 18 条。核心：做一个能直接玩的链接；加「不得未经授权商业开发与应用」的声明；设置页加版权声明与开发者捐助页（学生 / 个人兴趣 / 希望被资助继续开发更好版本，中英文双语）；国内留支付宝收款码截图，海外选一个对中国用户最方便的平台；固定为 3.0 定版并上传 GitHub 发布。
 
@@ -444,7 +444,7 @@ CDP 实测：`C:/Users/jjian/AppData/Local/Temp/cdp_v22.mjs`（源码 http 版�
 | 待用户补充 | ① 支付宝收款码截图：保存为 `assets/alipay-qr.png`（或 jpg / jpeg / webp）→ 主站立即生效，单文件版需重新 `python tools/build_single.py` 并重推 GitHub；② PayPal.me 链接：填入 `donate.js` 的 `paypal` → 同上。当前线上为占位状态，不影响游玩与其他功能 |
 | 单测 | `node tests/modes.test.js` **42 项全过**、`node tests/engine.test.js` **38 项全过**；`engine.js` 与 `versions/2.5/engine.js` 逐字节一致（SHA-256 `30a960e4…5549`） |
 | CDP 验证 | `cdp_v32.mjs`（新建，`local` / `single` / `pages` / `pages-single` 均 ALL PASSED、0 报错）：设置页版权卡片 5 项 + 支持作者卡片 5 项 + 原四张规则卡片保留；捐助页默认占位状态（支付宝 / PayPal / 推荐理由 / 声明 / 联系方式 / 视口内可滚动）；运行时注入合法收款码 data URI 与 `https://paypal.me/yunwu999` 后图片与按钮正确显示，注入不存在的图片路径与 `javascript:` 链接后安全回退；`Esc` 返回链、暂停 → 设置 → 捐助 → 返回设置 → `Esc` → 暂停 → 继续、遮罩点击返回设置、暂停面板返回首页。`cdp_v32.mjs local layout`：1366×768 / 900×600 / 844×390 横屏触屏 / 390×844 竖屏触屏，首页、设置页底部卡片、捐助页弹窗 / 关闭 / 返回按钮都在视口内、正文可滚动、宽屏两栏并排、窄屏上下排列，截图 `v32_layout_*`。`cdp_v31.mjs`（local / single / pages / pages-single）ALL PASSED、`cdp_v31_layout.mjs` 6 视口 ALL PASSED；旧回归 `cdp_v22_v30`、`cdp_v22_single_v30`、`cdp_v24_v30`、`cdp_v25_v30`、`cdp_v26_v30`、`cdp_v26_gold_v30`（local + single）、`cdp_single` 全部通过 0 报错 |
-| 上线与复验 | GitHub Git Data API 推送 3.0 定版全部文件到 `yunwu999/lode-runner-apple2`（main 分支），仓库 `homepage` 改为主站 `https://yunwu999.github.io/lode-runner-apple2/`（单文件直链 `https://yunwu999.github.io/lode-runner-apple2/lode-runner-apple2.html` 同步更新），Pages（main / 根目录）构建后 curl 与 CDP `pages` / `pages-single` 复验通过。最终提交：`PENDING`（提交时间 2026-12-28 15:xx GMT+8） |
+| 上线与复验 | GitHub Git Data API 推送 3.0 定版全部文件到 `yunwu999/lode-runner-apple2`（main 分支），仓库 `homepage` 改为主站 `https://yunwu999.github.io/lode-runner-apple2/`（单文件直链 `https://yunwu999.github.io/lode-runner-apple2/lode-runner-apple2.html` 同步更新），Pages（main / 根目录）构建后 curl 与 CDP `pages` / `pages-single` 复验通过。内容提交：`8705fa121b4806a65c15668ff3493be6615add02`（2026-12-28 14:47 GMT+8 推送；随后仅回填本文件哈希的文档提交为 HEAD，线上 Pages 已复验通过） |
 
 以下 9.1–9.4 为 2.0 修复前的分析与原计划，保留作参考（其中「当前代码」均为 1.0 旧值）。
 
