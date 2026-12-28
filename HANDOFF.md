@@ -4,7 +4,7 @@
 > 工作区根目录：`D:/workboddy/2026-12-26-21-27-19/`
 > 全部沟通使用**简体中文**；技术术语、代码标识符保留原文。
 
-> **当前状态（最新，2026-12-28 15:30）**：**3.0 定版 + 真实收款信息 + 首页底部捐助链接已完成、通过全部测试并上传 GitHub Pages（现网即 3.0）。** 在 9.0.10 基础上（9.0.10：① **版权与使用声明** 根目录 `LICENSE` 中英双语；② **设置页新增版权声明卡片 + 支持作者卡片** `#ovSettings .settings-meta`；③ **支持作者捐助页 `#ovDonate`** 中英双语；④ `donate.js` 配置 + `main.js` 校验回退；⑤ `tools/build_single.py` 加入 `donate.js` 并在存在收款码时内联 data URI；⑥ 仓库 homepage 改为主站 `https://yunwu999.github.io/lode-runner-apple2/`），**本次（9.0.11）新增**：⑦ **真实收款信息**——支付宝收款码 `assets/alipay-qr.png`（582×582，105,565 字节，由用户提供的收款码海报裁切，保留二维码本体与 44px 白边、中心头像 logo）与 `donate.js` 的 `paypal: 'https://paypal.me/135817'`；捐助页现在显示真实收款码（`#qrBox.has-qr`，说明「打开支付宝「扫一扫」，捐助任意金额。」）与黄色 PayPal 按钮（`#paypalBtn`，新窗口打开，`rel="noopener noreferrer"`）；未配置 / 非法配置时仍自动回退占位；⑧ **首页最下方新增捐助入口** `#btnHomeDonate.home-donate`（「♥ 喜欢这个游戏？支持作者 · 请求捐助 / SUPPORT THE DEVELOPER」），点击 `openDonate('title')` 直达捐助页，`donateReturn = 'title'` → 返回按钮文案「返回首页」、返回按钮 / `Esc` / 遮罩均回首页；从设置页进入则 `donateReturn = 'settings'` 返回设置页。验证：`tests/modes.test.js` **42 项全过**、`tests/engine.test.js` **38 项全过**（`engine.js` 与 `versions/2.5/engine.js` 逐字节一致，SHA-256 `30a960e4…5549`）；CDP `cdp_v32.mjs`（local / single / pages / pages-single 及 `local layout` / `single layout` 4 视口）全部 ALL PASSED、`cdp_v31.mjs`（local / single / pages / pages-single）ALL PASSED、`cdp_v31_layout.mjs` 6 视口全过；旧回归全部通过 0 报错。单文件 `lode-runner-apple2.html` **844,848 字节**（含内联收款码 ~281 KB base64），已同步 `dist-surge/index.html`。详细见 **9.0.11**（9.0.10 为版权 / 捐助页 / 主站直玩上线，9.0.9 为规则调整与首页 / 选关 / 设置页重构，9.0.8 为 3.0 初版记录）。
+> **当前状态（最新，2026-12-28 15:30）**：**3.0 定版 + 真实收款信息 + 首页底部捐助链接已完成、通过全部测试并上传 GitHub Pages（现网即 3.0）。** 在 9.0.10 基础上（9.0.10：① **版权与使用声明** 根目录 `LICENSE` 中英双语；② **设置页新增版权声明卡片 + 支持作者卡片** `#ovSettings .settings-meta`；③ **支持作者捐助页 `#ovDonate`** 中英双语；④ `donate.js` 配置 + `main.js` 校验回退；⑤ `tools/build_single.py` 加入 `donate.js` 并在存在收款码时内联 data URI；⑥ 仓库 homepage 改为主站 `https://yunwu999.github.io/lode-runner-apple2/`），**本次（9.0.11）新增**：⑦ **真实收款信息**——支付宝收款码 `assets/alipay-qr.png`（582×582，105,565 字节，由用户提供的收款码海报裁切，保留二维码本体与 44px 白边、中心头像 logo）与 `donate.js` 的 `paypal: 'https://paypal.me/135817'`；捐助页现在显示真实收款码（`#qrBox.has-qr`，说明「打开支付宝「扫一扫」，捐助任意金额。」）与黄色 PayPal 按钮（`#paypalBtn`，新窗口打开，`rel="noopener noreferrer"`）；未配置 / 非法配置时仍自动回退占位；⑧ **首页最下方新增捐助入口** `#btnHomeDonate.home-donate`（「♥ 喜欢这个游戏？支持作者 · 请求捐助 / SUPPORT THE DEVELOPER」），点击 `openDonate('title')` 直达捐助页，`donateReturn = 'title'` → 返回按钮文案「返回首页」、返回按钮 / `Esc` / 遮罩均回首页；从设置页进入则 `donateReturn = 'settings'` 返回设置页。验证：`tests/modes.test.js` **42 项全过**、`tests/engine.test.js` **38 项全过**（`engine.js` 与 `versions/2.5/engine.js` 逐字节一致，SHA-256 `30a960e4…5549`）；CDP `cdp_v32.mjs`（local / single / pages / pages-single 及 `local layout` / `single layout` 4 视口）全部 ALL PASSED、`cdp_v31.mjs`（local / single / pages / pages-single）ALL PASSED、`cdp_v31_layout.mjs` 6 视口全过；旧回归全部通过 0 报错。单文件 `lode-runner-apple2.html` **844,848 字节**（含内联收款码 ~281 KB base64），已同步 `dist-surge/index.html`。详细见 **9.0.11**（9.0.10 为版权 / 捐助页 / 主站直玩上线，9.0.9 为规则调整与首页 / 选关 / 设置页重构，9.0.8 为 3.0 初版记录）。**下一版本（尚未开始，仅归档）**：用户 2026-12-28 16:06 提出「加入手柄控制 + 1P/2P 设备分配（双手柄 / 一手柄一键盘 / 双键盘）+ 键盘与手柄键位自定义 + 集成到设置页」，明确下个版本再做，完整需求、默认键位建议、技术方案与验收清单已归档到 **第 10 节**；3.0 代码与线上版本未做任何改动。
 >
 > **上一版本（2.5，历史记录，GitHub Pages 现网已被 3.0 取代）**：**2.5 版最终定版并已上线 GitHub Pages**（版本号保持 `VER 2.5`，含 2.5 / 2.6 全部补充修复）——① 爬梯守卫绝不抓从梯子两侧下落 / 半路往外跳的主角：2.5 按格判定「爬梯守卫不抓不同列主角」，2.6 追加 `fallGrace = 0.28s` 与「守卫刚横迈出梯格、身体仍贴梯（`g.x±1` 为 H）时，主角下落窗口内一律不抓」；② 守卫带宝箱掉进陷阱时宝箱 **100%** 顶到守卫头顶（根因 `goldTimer === 0` 时 `_dropGoldAt` 先把金块丢进洞口），头顶也是洞口时合拢仍按已吃夹没（兼容 2.3）。线上复验（12-27 18:49）通过，最终提交 `1af8e797bf6cba7b22917b85686c899d496ecca1`。在线链接见 6.2 节；详细修复见 **第 9 节 9.0.3（2.2）/ 9.0.4（2.3）/ 9.0.5（2.4）/ 9.0.6（2.5）/ 9.0.7（2.5 收尾补充修复，已上传）**。
 
@@ -37,7 +37,8 @@
 16. **3.0 需求（2026-12-28，当前任务）**：「工作开始前先读一下之前的 handoff 和之前的日志……将游戏版本升级到 3.0，新增两个双人模式，并确保原有单人模式的逻辑和状态完全不变（冻结单人模式界面）。开始界面需新增双人模式入口，包含『警察模式』和『双小偷模式』。警察模式：1 号玩家仍扮演原来的小偷；2 号玩家进入游戏后随机成为地图中的某一个警察，可自由移动并追击小偷。2 号玩家在跑动中可随时按某个键切换到下一个警察，被切换到的警察变为红色并由 2 号玩家控制。警察抓到小偷则警察获胜；小偷成功吃完宝箱逃脱则小偷获胜。双小偷模式：关卡开始时同时出现两个小偷并随机分布，地面铺满宝箱，两名小偷争抢宝箱，拿到宝箱多者获胜。警察继续按原单人模式追击两名小偷；小偷被抓后自动从上方重生，生命无限，胜负只看宝箱数量。请参考其他同类游戏，对这两个模式进行完善与平衡设计，避免一方过强，并增强双人互动与对抗乐趣……警察模式里边可以给警察设计一两种技能，比如说瞬间加速 1 秒，或者是可以打个洞，有限量的打洞等等……然后在最后没有除完 bug 之前先不用上传到 GitHub，先在本地做。等我确认了以后，同意上传了再上传。」→ 本地开发完成（`modes.js` + 界面/样式/渲染/音效 + 测试 + 打包），**尚未上传，等待用户确认**。
 17. **3.0 调整需求（2026-12-28 下午，当前最新，已取代 3.0 初版中的部分规则）**：「单人模式的这些设定完全不要动，把它冻结起来。。请修改游戏中的以下设定：在警察模式中，所有警察之间应保持可互相穿越，不能出现碰撞后卡住的情况；取消警察“打洞”的能力设定。警察模式下，小偷拥有三条命，三条命全部耗尽后才会在该关卡中死亡；如果死亡时还有剩余生命，则从关卡上方随机位置生成并跳下。针对双小偷模式：优化小偷的生成位置逻辑，尽量避免生成在被卡住无法移动的位置；为该模式新增一个自杀按钮，玩家被卡在无法移动处时按下即可立刻在随机位置重生；将第二个 2P 小偷的颜色改为绿色，避免与警察颜色混淆。美化一下最开始的第一页，额让第一页简洁大方，然后出现单人入口，双人两个入口，在下一页再出现关卡选择。把一些设定和细节的说明放在一个设置页面里头。改完以后先不要上传，等我这边测试通过以后再说。」→ 已全部完成并在本地通过全部测试（详见 9.0.9），**未上传 GitHub，等用户测试通过后再上传**。
 18. **3.0 定版需求（2026-12-28 下午）**：「，然后在上面也制制作一个能够直接玩的链接.同时也加上声明，不得进行没有授权情况下的商业开发和应用。然后在设置面儿里头页面里面加入一个版权声明，然后再加入一个开发者的要求捐助的这么一个也资助的页面儿。页面上我是一个学生，嗯出于个人兴趣开发的这个呃小游戏，希望有人能够资助他，让我能够继续做下去，开发更好的版本。这个可以用中英文双语的版本。如果我需要别人捐助的话，我嗯如果是中国用户可以留一个支付宝的收款截图，收款码截图，那如果是国际用户的话，有什么途径给我作为一个中国用户转钱最方便的？你帮我选择一下哪个平台更好。做好可以固定下来 3.0 版，把这个数据上传到 GitHub 上头，然后发布在上头」→ 已完成并上线 GitHub Pages：新增 `LICENSE`（中英双语非商业声明）、设置页版权声明 + 支持作者卡片、`#ovDonate` 双语捐助页（支付宝收款码 + PayPal 海外推荐，配置见 `donate.js`）；主站 `https://yunwu999.github.io/lode-runner-apple2/` 与单文件直链直接可玩；详见 9.0.10。
-19. **真实收款信息 + 首页底部捐助链接（2026-12-28 下午，最新，已上线）**：① 「`paypal.me/135817` 这是我的paypal码 @image#1:2c555fb172c4aed23189b823b223cffb.jpg 图片是我的支付宝收款码」→ 用 PIL 从海报定位二维码本体 (292,471)-(786,965) 并四周留 44px 白边裁为 `assets/alipay-qr.png`（582×582），`donate.js` 写入 `paypal: 'https://paypal.me/135817'`（curl 验证 301 → `https://www.paypal.me/135817`），单文件内联收款码；② 「把这个请求捐助的链接放在首页最下面给一个链接，然后可以跳转到支持页面」→ 首页 `.home-wrap` 在 `.title-foot` 之后新增 `#btnHomeDonate.home-donate`，点击 `openDonate('title')` 直达捐助页并可返回首页；详见 9.0.11。
+19. **真实收款信息 + 首页底部捐助链接（2026-12-28 下午，已上线）**：① 「`paypal.me/135817` 这是我的paypal码 @image#1:2c555fb172c4aed23189b823b223cffb.jpg 图片是我的支付宝收款码」→ 用 PIL 从海报定位二维码本体 (292,471)-(786,965) 并四周留 44px 白边裁为 `assets/alipay-qr.png`（582×582），`donate.js` 写入 `paypal: 'https://paypal.me/135817'`（curl 验证 301 → `https://www.paypal.me/135817`），单文件内联收款码；② 「把这个请求捐助的链接放在首页最下面给一个链接，然后可以跳转到支持页面」→ 首页 `.home-wrap` 在 `.title-foot` 之后新增 `#btnHomeDonate.home-donate`，点击 `openDonate('title')` 直达捐助页并可返回首页；详见 9.0.11。
+20. **下一版本需求（2026-12-28 16:06，仅归档、尚未开始）**：「今天就到这里，下一个版本要加入手柄控制，1P2P 可以通过手柄来进行额操作这小人儿，把键位也合理的设定到手柄上去。或者一个手柄一个键盘，总之把这个设置呃集成到这个游戏的设置页面里头去。1P 和 2P 可以选择双手柄，或者是一手柄一键盘，或者是双键盘，键位最好是能够自定义，包括键盘的键位和手柄的键位都可以自定义。如果这个需要驱动的话，你可以去 GitHub 上找一找相关的驱动程序，不一定非要自己写。下一个版本再做这件事情，把我这个要求归档就行了，然后就结束今天的工作，存在 handoff 里头。。」→ **只归档、不动代码**：已写入本文件第 10 节（需求拆解 R1–R8、默认键位表、`input.js` + Gamepad API 技术方案、设置页「控制器」区块设计、测试与验收清单、GitHub 驱动 / 映射工具参考、接手顺序）。
 
 ---
 
@@ -67,6 +68,7 @@
 | **版权声明与支持作者捐助页** | ✅ 已上线 | `LICENSE`（中英双语非商业声明）；设置页底部 `.settings-meta`：`.settings-copy`（版权声明）+ `.settings-support`（支持作者，`#btnOpenDonate`）；`#ovDonate` 捐助页（支付宝 / PayPal 双栏、中英双语、占位回退）；`donate.js` 配置（`alipayQr / paypal / kofi`）；详见 9.0.10 |
 | **真实收款信息 + 首页底部捐助链接** | ✅ 已上线 | `assets/alipay-qr.png`（582×582，105,565 字节）+ `donate.js` `paypal: 'https://paypal.me/135817'`；首页 `.home-wrap` 最下方 `#btnHomeDonate`（「♥ 喜欢这个游戏？支持作者 · 请求捐助 / SUPPORT THE DEVELOPER」）→ `openDonate('title')` 直达捐助页，`donateReturn = 'title'` 返回首页；详见 9.0.11 |
 | **3.0 版定版快照** | ✅ | `versions/3.0/`（完整源码 + 单文件版 + 测试 + 工具 + `LICENSE` + `donate.js` + `assets/alipay-qr.png`）与 `versions/lode-runner-3.0.zip`（已重新打包并校验 SHA-256） |
+| **下一版本需求：手柄控制 + 自定义键位** | ⏳ **仅归档，尚未开始**（用户 12-28 16:06 提出，明确下个版本再做） | 1P / 2P 支持手柄；设备分配可选双键盘 / 双手柄 / 一手柄一键盘；键盘与手柄键位均可自定义；集成到设置页；驱动优先用浏览器 Gamepad API，必要时参考 GitHub 开源映射工具；**完整需求、默认键位建议、技术方案、测试与验收清单见第 10 节**。3.0 代码与线上版本未做任何改动 |
 
 ---
 
@@ -563,3 +565,150 @@ CDP 实测：`C:/Users/jjian/AppData/Local/Temp/cdp_v22.mjs`（源码 http 版�
 2. 从 B 站视频抽帧核对 Bug 1（守卫落坑秒数）、Bug 2（挖洞帧序与停顿）、Bug 3（未按键时主角闪烁频率与守卫静止表现），**以视频为最终标准**，TotalRecall 数据作为交叉验证。
 3. 依次改 `engine.js` → `render.js` → `main.js` → `tests/engine.test.js`，每改一条跑 `node tests/engine.test.js` 与 CDP 端到端走查（脚本路径见第 5 节）。
 4. 三条全过后重新生成单文件版 `lode-runner-apple2.html`，定版 2.0（更新 README/HANDOFF/版本号与 `versions/2.0/` 备份），最后再询问用户是否需要重新发布分享链接（发布前需该轮明确同意）。
+
+---
+
+## 10. 下一版本需求归档（尚未开始）：手柄控制 + 自定义键位（建议版本 3.1）
+
+> **状态：仅归档，未动任何代码。** 用户于 2026-12-28 16:06 提出，明确「下一个版本再做这件事情，把我这个要求归档就行了」。当前工作区与线上仍是 3.0 定版（`lode-runner-apple2.html` 844,848 字节，内容提交 `d7f6980`，HANDOFF 回填提交 `5a70325` 之后又追加了本节归档文档提交）。
+
+### 10.1 用户原话
+
+> 「今天就到这里，下一个版本要加入手柄控制，1P2P 可以通过手柄来进行额操作这小人儿，把键位也合理的设定到手柄上去。或者一个手柄一个键盘，总之把这个设置呃集成到这个游戏的设置页面里头去。1P 和 2P 可以选择双手柄，或者是一手柄一键盘，或者是双键盘，键位最好是能够自定义，包括键盘的键位和手柄的键位都可以自定义。如果这个需要驱动的话，你可以去 GitHub 上找一找相关的驱动程序，不一定非要自己写。下一个版本再做这件事情，把我这个要求归档就行了，然后就结束今天的工作，存在 handoff 里头。。」
+
+### 10.2 需求拆解（R1–R8，必须全部满足）
+
+| 编号 | 需求 | 具体说明 |
+| --- | --- | --- |
+| **R1** | 1P / 2P 手柄控制 | 双人模式（警察模式、双小偷模式）两名玩家都能用手柄操作角色；单人模式 1P 也能用手柄（键盘仍可用）；手柄还要能完成界面操作（至少：方向选择、确认、返回、暂停 / 继续、重试 / 再来一局） |
+| **R2** | 设备分配（每名玩家独立选择） | 双人：**双键盘**（默认，同 3.0）/ **双手柄**（P1 手柄 A + P2 手柄 B）/ **一手柄一键盘**（P1 手柄 + P2 键盘，或 P1 键盘 + P2 手柄，两种都要能选）；单人：键盘 / 任意已连接手柄（可自动识别或手动指定）。分配在设置页选择并持久化 |
+| **R3** | 键位自定义 | **键盘键位与手柄键位都可自定义**，按「玩家 × 动作」逐项设置：移动（上 / 下 / 左 / 右）、挖左、挖右、切换下一名警察（警察模式 P2）、冲刺（警察模式 P2）、原地重生 / 自杀（双小偷模式）、暂停 / 继续、确认 / 跳过、返回 / 取消、重试 / 再来一局；支持恢复默认、冲突检测与提示（同一玩家同一设备上两个动作绑到同一键时提示覆盖 / 交换 / 取消）；手柄方向支持「左摇杆 / 十字键 / 两者」可选（或默认两者都可） |
+| **R4** | 集成到设置页 | 在「设置与说明」页（`#ovSettings`）新增「控制器 / CONTROLLERS」区块（或独立子面板 / 弹窗，从设置页进入）：设备分配、手柄连接状态（已连接手柄名称与数量）、键位绑定表（点击某一项进入「请按下新按键…」捕获态）、实时测试条（显示手柄名、轴方向、当前按下的按钮）、恢复默认；中英双语、风格与现有设置页一致；桌面与手机横竖屏布局不溢出 |
+| **R5** | 合理的手柄默认键位 | 默认即可直接玩，不需要先配置（见 10.3 建议表）；Xbox / PlayStation / Switch Pro 手柄在标准映射下按物理位置对应显示（如「A / ×」） |
+| **R6** | 驱动 | **优先用浏览器原生 Gamepad API，不需要项目自带驱动**；只有非标准手柄或需要把键盘 / 老手柄模拟成 Xbox 手柄时才推荐用户安装 GitHub 上的开源工具（见 10.6），不自己写驱动 |
+| **R7** | 持久化与回退 | 设备分配与键位绑定写入 `localStorage`（建议新键 `lode_runner_input_v1`，避免影响现有 `lode_runner_apple2_v1` 存档与测试）；读到非法 / 缺失 / 旧版本数据时回退默认；没有连接手柄时设置页给出提示（「未检测到手柄，请连接手柄后按任意键」），不影响键盘游玩 |
+| **R8** | 不破坏 3.0 既有行为 | `engine.js` 一字不动（单人模式冻结）；**默认键位与 3.0 完全一致**（老玩家无感）；触屏键、秘籍、暂停 / 调速 / 静音 / 全屏快捷键照旧；`tests/engine.test.js` 38 项、`tests/modes.test.js` 42 项与现有 CDP 回归必须继续全过 |
+
+### 10.3 键位建议（默认值）
+
+**当前 3.0 键位（必须保持为键盘默认值，来源 `main.js:141-176`）**
+
+| 动作 | P1 键盘（单人 / 双人） | P2 键盘（双人） | 备注 |
+| --- | --- | --- | --- |
+| 上 / 下 / 左 / 右 | `↑ ↓ ← →` 或 `W S A D` | `I K J L` | `keyDirs` / `keyDirs2` |
+| 挖左 | `Z` 或 `,` | `U` | `queueDig(1, 'left')` / `queueDig2` |
+| 挖右 | `X` 或 `.` | `O` | `queueDig(1, 'right')` / `queueDig2` |
+| 切换下一名警察 | — | `H` | 仅警察模式 P2 |
+| 冲刺（1 秒 ×1.5） | — | `Space` | 仅警察模式 P2 |
+| 原地重生（自杀） | `B` | `N` | 仅双小偷模式（`suicide(1)` / `suicide(2)`） |
+| 暂停 / 继续 | `P` / `Esc` | `P` | 对局中 |
+| 确认 / 跳过 | `Enter` / `Space` | `Enter` | 菜单、提示、结算 |
+| 返回 / 取消 | `Esc` / `C` / `P` | `Esc` | 弹窗 / 菜单 |
+| 秘籍序列 | `↑ ↑ ↓ ↓ ← → ← → B A B A` | — | 只认物理方向键 + `B` / `A`（`CHEAT_KEYMAP`），不干扰 WASD |
+
+**建议的手柄默认键位（Gamepad API `standard` 映射：`buttons[0]=A/×`、`[1]=B/○`、`[2]=X/□`、`[3]=Y/△`、`[4]=LB/L1`、`[5]=RB/R1`、`[8]=Back/Share`、`[9]=Start/Options`、`[12..15]=十字键`，`axes[0/1]=左摇杆`）**
+
+| 动作 | 手柄默认（1P、2P 相同） | 说明 |
+| --- | --- | --- |
+| 上 / 下 / 左 / 右 | 左摇杆（`axes[0/1]`，死区建议 0.4）+ 十字键（`buttons[12..15]`） | 四方向，取绝对值较大的主轴；两者同时可用 |
+| 挖左 | `X`（Xbox X / PS □ / Switch Y） | 对局内 |
+| 挖右 | `B`（Xbox B / PS ○ / Switch A） | 对局内 |
+| 确认 / 跳过 / 重试 | `A`（Xbox A / PS × / Switch B） | 菜单 / 结算 / 过场 |
+| 切换下一名警察 | `Y`（Xbox Y / PS △ / Switch X），备用 `LB` | 仅警察模式 P2，对局内 |
+| 冲刺 | `RB`，备用 `RT`（`buttons[7]` 轴值 > 0.5） | 仅警察模式 P2，对局内 |
+| 原地重生（自杀） | `Back / Share`（`buttons[8]`），备用 `LT` | 仅双小偷模式，对局内 |
+| 暂停 / 继续 | `Start / Options`（`buttons[9]`） | 对局内与任意界面 |
+| 返回 / 取消 | 界面层：`B`（或 `Start`）；对局内 `B` 是挖右 | **按 `appScreen` 分层**：弹窗 / 菜单界面 `B` = 返回，对局内 `B` = 挖右；`Esc` 在键盘上同样按界面分层 |
+| 秘籍序列 | 手柄不参与 | 避免误触；自定义键盘键位时，秘籍仍只认物理方向键 + `B` / `A`（或提供「关闭秘籍序列」选项，见 10.7 待确认项） |
+
+> 说明：Switch Pro / PS 手柄在标准映射下 `buttons` 索引一致，但物理标识的字母不同，设置页 UI 文案建议写成「挖左 · X / □」「挖右 · B / ○」「确认 · A / ×」这种双标识。
+
+### 10.4 技术实现方案（给接手 AI）
+
+**总体原则**：不改 `engine.js`；把「按键事件 / 手柄轮询」统一成「动作（action）」再分发给 `main.js` 现有逻辑，键盘与手柄共用同一套动作处理，避免复制两份代码。
+
+1. **新增 `input.js`（纯逻辑，无 DOM 依赖，可在 Node 里测试）**：
+   - 动作枚举：`up / down / left / right / digLeft / digRight / switchCop / sprint / suicide / pause / confirm / back / retry`；
+   - `DEFAULT_BINDINGS`：`{ p1: { keyboard: {...}, gamepad: {...} }, p2: { keyboard: {...}, gamepad: {...} }, ui: { keyboard: {...}, gamepad: {...} } }`，默认值即 10.3 的表；
+   - `loadBindings(storage)` / `saveBindings(storage, bindings)`（键名 `lode_runner_input_v1`，带 `version` 字段；校验每个字段是合法 `e.code` / 合法手柄按钮名或轴，非法回退默认）；
+   - `findConflict(bindings, player, device, action, value)`：返回冲突动作，供 UI 提示覆盖 / 交换 / 取消；
+   - `assignments`：`{ p1: 'keyboard' | 'pad:<index>' , p2: 'keyboard' | 'pad:<index>' }`（或 `'auto'`），`normalizeAssignments()` 在设备断开后自动回退到键盘并提示；
+   - `gamepadState(index, deadzone)`：读取 `navigator.getGamepads()[index]`，输出 `{ dir, digLeft, digRight, switchCop, sprint, suicide, pause, confirm, back, retry }` 的**当前按下状态**；`diffPadActions(prev, next)` 只取上升沿（按住不重复触发暂停 / 冲刺 / 切换 / 挖洞）；
+   - `captureKeydown(e)` / `captureGamepadButton(pad)`：绑定捕获态用，返回 `{ type: 'key', code }` 或 `{ type: 'pad', button }`；
+   - 挂 `window.LodeInput` 并 `module.exports`（与 `levels.js` / `modes.js` 同风格）。
+
+2. **`main.js` 接入**：
+   - `frame()` 里每帧轮询 `navigator.getGamepads()`（`getGamepads()` 可能返回 `[null, ...]`，需过滤空值），对 P1 / P2 各自绑定的手柄取上升沿动作；
+   - 方向：维护 `padDirStack1` / `padDirStack2`（或统一 `dirStack`），与现有 `keyDirStack` / `keyDirStack2` / `touchDirStack` 合并取方向（现有优先级：`keyDirStack` 最新 → `touchDirStack`；合并时不要破坏键盘与触屏的现有行为）；
+   - 挖洞：调用现有 `queueDig(1, 'left'|'right')` / `queueDig2('left'|'right')`（注意 `modes.js` 中 `U/O` 仅 `duel` 有效、`Space` 仅 `cop` 有效、`H` 仅 `cop` 的现有约束）；
+   - 暂停 / 确认 / 返回 / 重试：建议把 `onKeyDown` 中各界面分支抽成 `dispatchAction(action, source)`（`source = 'key' | 'pad'`），键盘 `keydown` 与手柄上升沿都调用它；`appScreen` 决定语义（`title / levels / settings / donate / pause / complete / gameover / cheat / duel` 等，见 `main.js` 现有 `onKeyDown`）；
+   - `gamepadconnected` / `gamepaddisconnected` 事件：更新设置页手柄状态、刷新分配下拉框、断开时提示并回退键盘；
+   - 浏览器要求「用户手势后才能读到手柄」：首次连接后按任意手柄键即可；`file://` 打开的离线单文件版在 Chrome / Edge 一般可用，Safari / Firefox 对 `file://` 的 Gamepad 支持不一致，需在 README 注明（线上 HTTPS 无此问题）；
+   - 秘籍：`CHEAT_KEYMAP` 只喂键盘 `keydown`（物理方向键 + `B` / `A`），手柄动作**不**写入 `cheatSeqBuf`；若用户自定义了方向键 / B / A，需决定秘籍是否跟随（建议不跟随，见 10.7）。
+
+3. **设置页 UI（`index.html` + `style.css`）**：
+   - 在 `#ovSettings .settings-quick` 之后、`.settings-grid` 之前（或之后）加 `.settings-pad`（复用 `.settings-card` 风格）：
+     - 标题 `CONTROLLERS · 手柄与键位 / Gamepad & Controls`；
+     - 手柄状态行：`已连接：Xbox Wireless Controller (1) · 未检测到手柄，请连接后按任意键`（中英双语）；
+     - 设备分配：P1 / P2 各一组分段按钮 `键盘 / 手柄 1 / 手柄 2`（双人模式才显示 P2；单人只显示 P1；未连接的手柄选项置灰）；另提供快捷预设「双键盘 / 双手柄 / P1 手柄 + P2 键盘 / P1 键盘 + P2 手柄」；
+     - 键位绑定表：两张小表（P1 / P2），每行「动作名 · 当前绑定按钮」；点击进入捕获态（按钮文字「请按下新按键… / Press a key…」），键盘 `keydown` 取 `e.code`（阻止默认，忽略单独修饰键），手柄取第一个按下的按钮或十字键 / 摇杆方向；`Esc` 取消；捕获到已占用键时弹提示「该键已绑定到「挖右」，覆盖 / 交换 / 取消」；
+     - 「恢复默认键位 / Reset to Defaults」按钮（只重置键位，不动设备分配或一并重置需确认）；
+     - 实时测试条：`P1 手柄：Xbox … | 方向：← | 按下：A`，便于用户确认手柄可用；
+     - 响应式：`max-width: 860px` / `max-width: 640px` 时两列表格改单列或横向滚动，按钮不小于触屏可点尺寸；`max-height: 640px` / 横屏 480 时压缩行高，保证 `.settings-body` 内部滚动、不撑出弹窗（延续 9.0.9 的 `max-height: 100%` 方案）。
+
+4. **持久化**：`lode_runner_input_v1`（`{ version: 1, assignments, bindings }`）；设置页改动即时保存；首页 / 选关 / 设置 / 捐助页不依赖该存档；清空该键即恢复默认。
+
+5. **打包与发布**：
+   - `input.js` 加入 `tools/build_single.py` 的 `SCRIPTS`（放在 `main.js` 之前、`audio.js` / `donate.js` 之后均可，只要在 `main.js` 前）；
+   - `gh_push_v30.cjs`（或新建 `gh_push_v31.cjs`）的 `FILES` 加入 `input.js` 与 `tests/input.test.js`；
+   - 重建 `lode-runner-apple2.html`，同步 `dist-surge/index.html`；
+   - 版本号建议 `VER 3.1`（`index.html` `.title-credit`、README 徽章、单文件、`versions/3.1/` + `versions/lode-runner-3.1.zip`）；若用户想叫 4.0 再改；
+   - **发布前先给用户本地测试确认**（沿用 3.0 的流程：本地做完 → 用户测试通过 → 再上传 GitHub Pages 并线上复验）。
+
+### 10.5 测试与验收清单
+
+**Node 单测（新增 `tests/input.test.js`）**
+- 默认绑定与 10.3 表一致（P1 / P2 键盘键位与 3.0 完全相同）；
+- `loadBindings` 对空 / 非法 / 旧版本数据回退默认；`saveBindings` 往返一致；
+- `findConflict` 能发现同玩家同设备重复绑定，不同玩家或不同设备不冲突；
+- `gamepadState`：死区（0.39 不触发、0.41 触发）、十字键、按钮上升沿（按住 10 帧只触发一次）、摇杆取主轴、`buttons[7]`（RT）轴值 > 0.5 视为按下；
+- `assignments`：未连接手柄 / 断开后回退键盘；`pad:<index>` 越界处理；
+- 秘籍：手柄输入不进入 `cheatSeqBuf`。
+
+**CDP 端到端（新建 `cdp_v33.mjs`，可沿用 `cdp_v32.mjs` 的框架与端口约定）**
+- 在页面注入 mock `navigator.getGamepads`（返回假手柄：`{ index: 0, id: 'Mock Pad (STANDARD GAMEPAD)', mapping: 'standard', connected: true, buttons: Array(17).fill({pressed:false, value:0}), axes: [0,0,0,0] }`，并提供修改按钮 / 轴的辅助函数）；
+- 设置页：显示「已连接」与手柄名；切换设备分配（双键盘 → 双手柄 → P1 手柄 + P2 键盘）后保存并刷新页面仍生效；点击绑定按钮 → 捕获键盘键 → 捕获 mock 手柄按钮 → 冲突提示 → 恢复默认；
+- 对局：单人用手柄方向移动 / 挖左 / 挖右 / 暂停；双人「双手柄」P1 手柄移动 + P2 手柄移动；「P1 手柄 + P2 键盘」各自可控；警察模式手柄 `Y` 切换警察、`RB` 冲刺；双小偷模式 `Back` 原地重生；键盘与手柄混用不互相锁死；
+- 无手柄（`getGamepads` 返回 `[null]`）时一切照旧、无报错；`cdp_v31` / `cdp_v32` / `cdp_v22_v30` / `cdp_v24_v30` / `cdp_v25_v30` / `cdp_v26_v30` / `cdp_v26_gold_v30` / `cdp_single` 全部旧回归 + `tests/engine.test.js` 38 项 + `tests/modes.test.js` 42 项必须继续全过；
+- **真实手柄人工验证**：至少 Xbox 布局手柄一只（Windows XInput 即插即用）；有条件再测 PS4 / PS5（可能需 DS4Windows）与 Switch Pro；浏览器 Chrome / Edge 为主，Firefox 次之。
+
+**验收（对应 R1–R8）**：双手柄 / 一手柄一键盘 / 双键盘三种组合都能正常双人对战；1P、2P 的键盘与手柄键位都能在设置页自定义并持久化；手柄默认键位不配置即可玩；单人模式用手柄与用键盘体验一致；无手柄 / 断开 / 非法存档均不报错；3.0 所有旧功能与默认键位不变；`engine.js` 逐字节未改。
+
+### 10.6 驱动与映射工具参考（GitHub 开源，不必自己写）
+
+- **首选：浏览器原生 Gamepad API（W3C 标准，无需任何驱动）**——Chrome / Edge / Firefox / Safari 均支持；Xbox 手柄在 Windows 上即插即用（XInput）；PS4 / PS5 手柄在 Windows 10/11 多数情况插上即识别为标准映射，个别情况需 DS4Windows；Switch Pro 手柄走蓝牙即可被 Chrome 识别。参考：W3C Gamepad 规范 `https://w3c.github.io/gamepad/`、HTML5 Gamepad Tester `https://html5gamepad.com/`（查看 `index`、`mapping` 与按钮编号）。
+- **非标准手柄的映射数据库**：SDL_GameControllerDB `https://github.com/mdqinc/SDL_GameControllerDB`（社区维护的 `gamecontrollerdb.txt`，可查各手柄的按钮 / 轴编号，用来判断是否 `mapping === 'standard'`）。
+- **把非标准 / 老手柄模拟成 Xbox 360 手柄（XInput）**：
+  - x360ce `https://github.com/x360ce/x360ce`（开源，把 DirectInput 老手柄转成 XInput 虚拟手柄）；
+  - DS4Windows `https://github.com/Ryochan7/DS4Windows`（开源，PS4 / PS5 手柄 → Xbox 360 手柄）；
+  - ViGEmBus `https://github.com/nefarius/ViGEmBus`（开源虚拟手柄总线驱动，DS4Windows / x360ce 的底层依赖，需管理员安装）。
+- **把键盘映射成手柄 / 宏**（不推荐作为主方案，仅备选）：AntiMicroX `https://github.com/AntiMicroX/antimicrox`（开源 GPL，键鼠 → 虚拟手柄）、JoyToKey（免费但闭源）、Steam Input（Steam 内）。
+- **本项目结论**：游戏本身只依赖浏览器 Gamepad API，**不需要附带驱动**；在设置页「控制器」区块底部加一行提示即可：「若手柄未被浏览器识别，可用 DS4Windows / x360ce / AntiMicroX 将手柄映射为 Xbox 360 标准手柄（XInput）后再连接。」
+
+### 10.7 待用户确认的小选项（实现时可先按建议默认，或开工前一次问清）
+
+1. 手柄是否也能触发秘籍（建议：不能，仅键盘物理方向键 + `B` / `A`；且自定义键位后秘籍序列仍固定为方向键 + `B` / `A`）。
+2. 手柄方向是否同时支持左摇杆与十字键（建议：两者都可，取绝对值较大的主轴，死区 0.4）。
+3. 手柄 `B` 键在对局内是「挖右」、在菜单 / 弹窗里是「返回」（按 `appScreen` 分层，建议如此；若用户觉得容易混淆可改为 `Start` / `Back` 返回）。
+4. 是否需要「震动反馈」（Gamepad `vibrationActuator.playEffect`，Chrome 支持；可选加分项，非必须）。
+5. 版本号叫 `3.1` 还是 `4.0`（建议 `3.1`，因为 3.0 单人 / 双人规则不变，只加输入方式）。
+6. 触屏键是否也纳入自定义（建议：不纳入，保持现有虚拟按键）。
+
+### 10.8 建议的接手顺序
+
+1. 重读本节与第 4 节；跑 `node tests/engine.test.js`（38 项）、`node tests/modes.test.js`（42 项）确认基线；确认 `cmp engine.js versions/2.5/engine.js` 一致。
+2. 先写 `input.js` + `tests/input.test.js`（纯逻辑先行，默认绑定、冲突、手柄轮询与上升沿、分配校验），`node tests/input.test.js` 全过。
+3. 改 `index.html` / `style.css`：设置页「控制器」区块（状态行、设备分配、绑定表与捕获态、冲突提示、恢复默认、测试条）与响应式。
+4. 改 `main.js`：抽出 `dispatchAction`，接入 `LodeInput`、`navigator.getGamepads()` 轮询、`gamepadconnected / gamepaddisconnected`、持久化；保持默认键位与 3.0 完全一致。
+5. 写 `cdp_v33.mjs`（mock gamepad）跑本地与单文件；真实手柄人工验证；全部旧回归 + 单测。
+6. 重建单文件、更新 README / HANDOFF / 版本号、`versions/3.1/` + zip；**先本地交给用户测试，确认后再推送 GitHub Pages 并线上复验**（沿用 3.0 流程）。
