@@ -11,6 +11,7 @@
 > - **警察模式**：1 号玩家仍扮演原来的小偷（白色，**3 条命**）；2 号玩家开局随机成为地图上的一名警察，**显示为红色**，用 `I J K L` 自由移动追击小偷。跑动中随时按 `H` 切换到下一名可用警察（被切换到的变红，1.2 秒冷却）；按 `空格` 冲刺 1 秒（速度 ×1.5，冷却 9 秒）。**所有警察之间可以互相穿越**（`CopGame.guardAt` 对 AI 与玩家控制的警察都不再互相阻挡，不会撞在一起卡住）；**警察不能挖洞**（旧版 `U / O` 凿洞已取消）。红色警察或 AI 警察抓到小偷、或被合拢的砖块夹住，小偷就**扣 1 条命并从关卡上方随机位置跳下重生**（1.2 秒无敌闪烁，洞口复原、守卫复位、冲刺与切换冷却清零）；**3 条命全部耗尽**才判警察胜（`COP WIN`）；小偷收齐金块并爬到顶行逃脱 → 小偷胜（`THIEF WIN`）。
 > - **双小偷模式**：两名小偷随机出生在不同位置（**P1 白色、P2 绿色**，橙色是 AI 警察），地面（所有可站立格）铺满宝箱，限时 90 秒，宝箱多者胜。**出生点筛选**：只从「可自由移动」的格子里选（左右或向下能走到至少 `DUEL_MOBILE_MIN = 12` 格、或能爬梯向上），尽量避免生成在砖缝 / 死坑里；重生点同样优先选可移动的顶部平台格。**自杀按钮**：卡在无法移动的位置时，按 `B`（P1）/ `N`（P2）或点顶部状态条上的「重生」按钮即可**立刻在随机位置重生**（2 秒冷却，不扣宝箱，带 1.5 秒无敌）。**相撞抢宝箱**：两人撞在一起时，宝箱少的一方从多的一方抢走 1 个并互相弹开、硬直 0.28 秒（2 秒冷却；数量相同只弹开）。被警察抓到或掉进洞里被合拢封住 → **掉落 1 个宝箱**回场地、1 秒后从顶部「重生层」平台随机位置重生并带 1.5 秒无敌，生命无限；警察沿用单人 AI 追击最近的小偷（同距优先追领先者），但不捡宝箱。宝箱抢光或时间到即结算。
 > - 界面：双人模式顶部常驻状态条（警察模式：金块 / 生命 n/3 / 警察编号 / 冲刺冷却 / 键位；双小偷模式：双方宝箱数、倒计时、P2 绿色、卡住时的「重生」按钮与冷却倒计时），舞台自动下移让出顶部黑边、不遮挡棋盘顶行；事件气泡（切换、冲刺、抢宝箱、被抓、原地重生、上方重生）；专属结算面板（`COP WIN / THIEF WIN`、`P1 WIN / P2 WIN / DRAW`）与暂停面板数据；双人模式不启用秘籍、不写入单人进度。
+> - **定版补充（已上线）**：真实收款信息已配置——支付宝收款码 `assets/alipay-qr.png`（582×582，由作者收款码海报裁切，单文件版构建时自动内联为 data URI）与 PayPal `https://paypal.me/135817`；**首页最下方**新增「♥ 喜欢这个游戏？支持作者 · 请求捐助 / SUPPORT THE DEVELOPER」入口（`#btnHomeDonate`），点击直达捐助页，返回按钮 / `Esc` 回到首页（从设置页进入则回到设置页）。
 >
 > **2.5 更新**：**爬梯守卫彻底不能抓到从梯子两侧往下跳的主角**——2.1 的规则只排除 `fallL / fallR` 下落帧，落地瞬间的 `stop` 或起步离开的 `left / right` 帧仍可能被相邻列的爬梯守卫按像素距离误判抓到。2.5 改为按格判定：只要守卫处于爬梯状态（`state === 'updown'` 或身处 `H` 梯格），就**绝不抓到任何不同列（`g.x !== r.x`）的主角**，覆盖下跳、下落、擦身、落地、起步等全部状态；主角落到守卫所在的同一梯子列、或守卫离开梯子站到普通地面格时，碰撞判定不变。第 075 关左右长梯旁的该问题已实测消除，标题右下角同步为 `VER 2.5`。**同版本补充修复（2.6）**：① 守卫刚从梯子横迈半步、身体仍贴梯时，主角下落或从爬梯半路往外跳的全过程也绝不抓（`fallGrace = 0.28s`）；② 守卫带宝箱掉进陷阱时，宝箱 **100%** 出现在守卫头顶，不再有几率留在坑里（根因是 `goldTimer === 0` 时 `_dropGoldAt` 先把金块丢进洞口）。
 >
@@ -32,6 +33,7 @@
   - 主站（推荐，GitHub Pages，仓库右侧 **Website** 即指向这里）：**https://yunwu999.github.io/lode-runner-apple2/**
   - **单机网页版直链**（零外部依赖、单文件，点开即玩，也可下载后离线双击）：**https://yunwu999.github.io/lode-runner-apple2/lode-runner-apple2.html**
   - > 注意：在 GitHub 仓库页面里点 `index.html` 或 `lode-runner-apple2.html` 看到的是源码浏览页（GitHub 不会在 blob 页运行 HTML），请点上面的 Pages 链接或仓库右侧的 **Website** 入口直接游玩。
+- **支持作者 / 请求捐助**：首页最下方有「♥ 喜欢这个游戏？支持作者 · 请求捐助 / SUPPORT THE DEVELOPER」链接，点开即进入中英文双语的捐助页（支付宝收款码 + PayPal 按钮）；也可以在「设置与说明 → 支持作者」里进入。
 - **本地直接打开**：双击 `index.html` 即可（Chrome / Edge / Firefox / Safari 均可，字体与脚本全部走相对路径）。
 - **单文件离线版**：`lode-runner-apple2.html` 内联了全部脚本、样式、字体与图标，零外部依赖，可单独发给别人双击游玩；修改源码后运行 `python tools/build_single.py` 重新生成。
 - **本地服务器（推荐）**：
@@ -183,17 +185,18 @@
 ## 技术结构
 
 ```
-index.html          页面结构：舞台 canvas、工具栏（含秘籍徽标）、触屏键、首页（标志 + 简介 + 单人 / 警察模式 / 双小偷模式 / 设置入口 + 右下角版本署名）、选关页（模式条 + 关卡集标签 + 关卡网格 + 预览 + 开始按钮）、设置与说明页（速度 / 音效 / 全屏 + 键位 + 三种模式规则卡片 + 版权声明 + 支持作者卡片）、支持作者捐助页 `#ovDonate`（中英双语：支付宝收款码 / PayPal）、暂停 / 秘籍面板 / 失败 / 通关覆盖层 / 双人状态条 / 双人结算面板
+index.html          页面结构：舞台 canvas、工具栏（含秘籍徽标）、触屏键、首页（标志 + 简介 + 单人 / 警察模式 / 双小偷模式 / 设置入口 + 最下方「支持作者 · 请求捐助」链接 `#btnHomeDonate` + 右下角版本署名）、选关页（模式条 + 关卡集标签 + 关卡网格 + 预览 + 开始按钮）、设置与说明页（速度 / 音效 / 全屏 + 键位 + 三种模式规则卡片 + 版权声明 + 支持作者卡片）、支持作者捐助页 `#ovDonate`（中英双语：支付宝收款码 / PayPal）、暂停 / 秘籍面板 / 失败 / 通关覆盖层 / 双人状态条 / 双人结算面板
 style.css           全部界面样式与响应式（首页、选关页、设置页、版权与支持卡片、捐助页、宽屏竖排工具栏、触屏横屏让出控制区、触屏竖屏提示位置、矮窗口 / 横屏手机下选关与捐助弹窗压缩、双人状态条与舞台让位等）
 levels.js           434 关数据 + 5 个关卡集的元信息（IIFE 挂到 window.LODE_PACKS，同时支持 module.exports）
 engine.js           纯逻辑规则引擎（无 DOM，可在 Node 中直接测试）；3.0 起冻结不改（与 2.5 逐字节一致），双人模式以子类扩展
 modes.js            3.0 双人模式规则：CopGame（警察模式）/ ThiefDuelGame（双小偷模式），继承 engine.js 的 Game，挂 window.LodeModes 并支持 module.exports
 render.js           画布渲染：手绘精灵、图块两遍绘制（砖块 → 不透明梯子/绳索）、洞、HUD、横幅、转场、选关静态预览、双人 HUD（P1 白 / P2 绿，警察模式无敌闪烁）
 audio.js            WebAudio 实时音效合成（含 3.0 的 copSwitch / copSprint / steal / copWin / duelWin）
-donate.js           捐助页配置（作者维护）：`alipayQr` 支付宝收款码图片路径、`paypal` PayPal 收款链接、`kofi` 可选；留空或图片缺失时界面自动显示「即将补充 / 即将开通」占位
-main.js             界面状态机（首页 → 选关页 → 开局）、输入（含 P2 键位与 B / N 自杀重生）、存档、固定步长主循环、全屏、设置页、捐助页（`openDonate / closeDonate / renderDonate`，校验 https 链接与图片路径）、双人状态条与结算面板
+donate.js           捐助页配置（作者维护，当前为真实收款信息）：`alipayQr: 'assets/alipay-qr.png'` 支付宝收款码、`paypal: 'https://paypal.me/135817'` PayPal 收款链接、`kofi` 可选；留空或图片缺失时界面自动显示「即将补充 / 即将开通」占位
+main.js             界面状态机（首页 → 选关页 → 开局）、输入（含 P2 键位与 B / N 自杀重生）、存档、固定步长主循环、全屏、设置页、捐助页（`openDonate(returnTo) / closeDonate / renderDonate`，校验 https 链接与图片路径；首页底部链接与设置页按钮均可进入，`donateReturn` 记录返回首页或设置页）、双人状态条与结算面板
 LICENSE             版权与使用声明（中英双语）：非商业学习作品、禁止未授权商业开发与应用、关卡与第三方内容说明、免责声明
 assets/fonts/       Press Start 2P 字体与 OFL 许可
+assets/alipay-qr.png 支付宝收款码（582×582，105,565 字节，由作者收款码海报裁切，仅保留二维码本体与白边）
 assets/favicon.svg  站点图标
 tests/engine.test.js 引擎逻辑测试（单人冻结回归，38 项）
 tests/modes.test.js  双人模式逻辑测试（42 项）
@@ -282,13 +285,14 @@ node tests/modes.test.js    # 3.0 双人模式（调整版），42 项
   - 双人模式不写入单人进度、不触发秘籍。
 - **`cdp_v31_layout.mjs`（6 视口 × 首页 / 设置页 / 选关页（警察 + 双小偷）/ 双人局）**：1366×768、1024×700、900×600、720×540、844×390 横屏触屏、390×844 竖屏触屏，断言首页三个入口与设置按钮都在视口内且不溢出、右下角署名不与菜单重叠；设置页弹窗在视口内且快捷选项 / 完成按钮可见；**选关页模式条与「开始」按钮都在视口内、开始按钮完整落在弹窗内、弹窗与 overlay 都没有内部滚动 / 滚动条**；双人局状态条在舞台上方、不与工具栏重叠、舞台完整在视口内且占比达标、开局提示不遮挡棋盘、状态条内容（生命 3/3 无挖洞 / P2 绿色 + 重生按钮）正确；全部通过并逐视口截图。
 - 旧回归全部复跑通过：`cdp_v22_v30` / `cdp_v22_single_v30`、`cdp_v24_v30`、`cdp_v25_v30`、`cdp_v26_v30`、`cdp_v26_gold_v30`（源码 + 单文件）、`cdp_single`，控制台 0 报错、fails 0（证明单人模式与 2.5 一致、无回归）。
-- **`cdp_v32.mjs`（3.0 定版：版权声明 + 支持作者捐助页，`local` / `single` / `pages` / `pages-single` 全部 `ALL PASSED`、控制台 0 报错）**：
+- **`cdp_v32.mjs`（3.0 定版：版权声明 + 支持作者捐助页 + 首页底部捐助链接，`local` / `single` / `pages` / `pages-single` 全部 `ALL PASSED`、控制台 0 报错）**：
+  - **首页底部捐助链接**：`#btnHomeDonate` 位于首页最下方、设置按钮下方且不与右下角署名重叠，文案含「喜欢这个游戏？支持作者 · 请求捐助」与 `SUPPORT THE DEVELOPER`；点击直达捐助页（`donateReturn = 'title'`），返回按钮文案变为「返回首页」，点返回按钮 / 按 `Esc` / 点遮罩均回到首页（不进入设置页）。
   - 设置页：版权声明卡片（`© 2026 云雾`、保留所有权利 / All rights reserved、学生非商业作品、与原权利人无关联、禁止未授权商业使用、关卡来源与 Press Start 2P OFL 1.1、英文 Non-commercial / Unauthorized commercial）、支持作者卡片（学生 / 个人兴趣 / 捐助 / 更好的版本 + 英文）、捐助按钮可见，原四张规则卡片保留。
-  - 捐助页：标题「支持作者 / Donate」+ `SUPPORT THE DEVELOPER`，中英文介绍、支付宝（中国大陆 / MAINLAND CHINA）与 PayPal（海外用户 / OVERSEAS）两栏、推荐 PayPal 的中英文说明、自愿捐助 / 不解锁内容 / 不构成商业授权 / 未满 18 岁需家长同意的双语声明、GitHub 联系方式（`target=_blank` + `noopener`）；默认无收款码图片与 PayPal 链接时显示「收款码即将补充 / Alipay QR coming soon」「PayPal 通道即将开通 / coming soon」占位。
-  - 配置生效与安全回退：运行时写入合法收款码 data URI 与 `https://paypal.me/...` 后，图片正常显示、占位隐藏、说明变为「扫一扫」，PayPal 黄色按钮显示且 `href / target / rel` 正确；写入不存在的图片路径与 `javascript:` 链接时安全回退到占位、不渲染破图与危险链接。
+  - 捐助页（真实配置）：标题「支持作者 / Donate」+ `SUPPORT THE DEVELOPER`，中英文介绍；支付宝栏 `#alipayQr` 实际加载 `assets/alipay-qr.png`（单文件版为内联 data URI），`naturalWidth × naturalHeight = 582 × 582`、`#qrBox.has-qr`、占位隐藏、说明为「打开支付宝「扫一扫」，捐助任意金额。」；PayPal 栏 `#paypalBtn` 显示且 `href = https://paypal.me/135817`、`target=_blank`、`rel` 含 `noopener`、占位隐藏；推荐 PayPal 的中英文说明、自愿捐助 / 不解锁内容 / 不构成商业授权 / 未满 18 岁需家长同意的双语声明、GitHub 联系方式保留。
+  - 配置缺失与安全回退（运行时改写 `window.LODE_DONATE` 后重新打开捐助页）：清空 `alipayQr / paypal` → 显示「收款码即将补充 / Alipay QR coming soon」「PayPal 通道即将开通 / coming soon」占位；写入不存在的图片路径与 `javascript:` 链接 → 安全回退到占位、不渲染破图与危险链接。
   - 导航：`Esc` 捐助页 → 设置页 → 首页；暂停 → 设置 → 捐助 →「返回设置」→ `Esc` 回到暂停面板 → 继续游戏；点遮罩背景从捐助页返回设置页；暂停面板「返回首页」。
-  - `cdp_v32.mjs local layout`：4 视口（1366×768、900×600、844×390 横屏触屏、390×844 竖屏触屏）× 首页 / 设置页底部卡片 / 捐助页，断言弹窗、关闭按钮、返回按钮都在视口内、正文区可滚动、宽屏两栏并排、窄屏上下排列；全部通过并逐视口截图。
-- **线上复验（GitHub Pages）**：`cdp_v32.mjs pages` / `pages-single`、`cdp_v31.mjs pages` / `pages-single` 全部通过、控制台 0 报错；`curl` 校验主站与单文件直链均为 3.0 定版（`VER 3.0`、含 `modes.js` 与 `ovDonate`）。
+  - `cdp_v32.mjs local layout`：4 视口（1366×768、900×600、844×390 横屏触屏、390×844 竖屏触屏）× 首页（含底部捐助链接位置与截图 `v32_layout_home_*.png`）/ 设置页底部卡片 / 捐助页，断言弹窗、关闭按钮、返回按钮都在视口内、正文区可滚动、宽屏两栏并排、窄屏上下排列、首页捐助链接在视口内且不与右下角署名重叠；全部通过并逐视口截图。
+- **线上复验（GitHub Pages）**：`cdp_v32.mjs pages` / `pages-single`、`cdp_v31.mjs pages` / `pages-single` 全部通过、控制台 0 报错；`curl` 校验主站与单文件直链均为 3.0 定版（`VER 3.0`、含 `modes.js`、`ovDonate` 与 `btnHomeDonate`），单文件 844,848 字节、`assets/alipay-qr.png` 200、`donate.js` 含 `paypal.me/135817`。
 
 ---
 
@@ -306,12 +310,12 @@ node tests/modes.test.js    # 3.0 双人模式（调整版），42 项
 
 ## 支持作者 / 捐助（中英文双语）
 
-作者是一名学生，出于个人兴趣做了这个小游戏；捐助完全自愿，不影响任何游戏功能，也不解锁任何内容。捐助页位于「设置与说明 → 支持作者 · 捐助 / Donate」（`#ovDonate`），中英文对照：
+作者是一名学生，出于个人兴趣做了这个小游戏；捐助完全自愿，不影响任何游戏功能，也不解锁任何内容。捐助页位于**首页最下方「♥ 喜欢这个游戏？支持作者 · 请求捐助 / SUPPORT THE DEVELOPER」**（`#btnHomeDonate`，返回按钮 / `Esc` 回到首页）以及「设置与说明 → 支持作者 · 捐助 / Donate」（返回设置页），页内 `#ovDonate` 中英文对照。**当前配置（真实收款信息）**：
 
-- **中国大陆用户：支付宝收款码**——把收款码截图保存为 `assets/alipay-qr.png`（也支持 `.jpg / .jpeg / .webp`）即可；站点直接引用该文件，单文件版运行 `python tools/build_single.py` 时会自动内联为 data URI。未放图片时页面显示「收款码即将补充 / Alipay QR coming soon」占位，不会出现破图。
-- **海外用户：推荐 PayPal**——在 `donate.js` 的 `paypal` 填入 `https://paypal.me/你的用户名` 即可显示黄色「通过 PayPal 捐助」按钮。**为什么选 PayPal**：它是中国大陆个人接收海外小额捐助最方便的渠道（支持 Visa / Mastercard 与 PayPal 余额，到账后可提现到国内银行卡，个人身份即可开通）；而 GitHub Sponsors、Buy Me a Coffee 等依赖 Stripe 的渠道不对中国大陆个人开放，Patreon 的提现与账户门槛也更高。未配置时显示「PayPal 通道即将开通」占位。
+- **中国大陆用户：支付宝收款码**——`assets/alipay-qr.png`（582×582，由作者提供的收款码海报裁切，仅保留二维码本体与白边），页面直接显示收款码并提示「打开支付宝「扫一扫」，捐助任意金额。」；站点直接引用该文件，单文件版运行 `python tools/build_single.py` 时自动内联为 data URI。若把图片移除或改为 `.jpg / .jpeg / .webp`，页面会自动显示「收款码即将补充 / Alipay QR coming soon」占位，不会出现破图。
+- **海外用户：推荐 PayPal**——`donate.js` 的 `paypal` 已填为 `https://paypal.me/135817`，页面显示黄色「通过 PayPal 捐助」按钮（新窗口打开，`rel="noopener noreferrer"`）。**为什么选 PayPal**：它是中国大陆个人接收海外小额捐助最方便的渠道（支持 Visa / Mastercard 与 PayPal 余额，到账后可提现到国内银行卡，个人身份即可开通）；而 GitHub Sponsors、Buy Me a Coffee 等依赖 Stripe 的渠道不对中国大陆个人开放，Patreon 的提现与账户门槛也更高。若把 `paypal` 清空则显示「PayPal 通道即将开通 / coming soon」占位。
 - 可选：`donate.js` 还预留了 `kofi` 字段（Ko-fi 页面链接，提现同样走 PayPal），需要时可自行接入。
-- 配置集中在 [`donate.js`](donate.js)（`alipayQr / paypal / kofi`）；`main.js` 会校验链接必须是 `https://`、图片必须是 `assets/...` 或图片 data URI，非法配置自动回退占位。
+- 配置集中在 [`donate.js`](donate.js)（`alipayQr / paypal / kofi`）；`main.js` 会校验链接必须是 `https://`、图片必须是 `assets/...` 或图片 data URI，非法配置自动回退占位。修改配置或收款码后：主站（源码部署）刷新即生效，单文件版需重新运行 `python tools/build_single.py`。
 
 ---
 

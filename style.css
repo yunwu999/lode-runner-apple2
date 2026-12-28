@@ -716,6 +716,27 @@ body:not(.sound-off) .ic-sound-off { display: none; }
   line-height: 1.6;
 }
 
+/* 首页最下方：支持作者 · 请求捐助入口（点击打开捐助页） */
+.home-donate {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 2px;
+  padding: 6px 14px;
+  background: rgba(255, 106, 19, 0.06);
+  border: 1px dashed rgba(255, 106, 19, 0.5);
+  color: #ffbe8a;
+  font-size: 12px;
+  line-height: 1.4;
+  letter-spacing: 0.03em;
+  transition: border-color 0.12s, color 0.12s, background 0.12s;
+}
+.home-donate:hover { border-color: var(--orange-bright); color: #fff; background: rgba(255, 106, 19, 0.14); }
+.home-donate-heart { color: #ff6a5a; font-size: 13px; line-height: 1; }
+.home-donate-en { font-size: 7px; color: var(--dim); letter-spacing: 0.06em; }
+.home-donate:hover .home-donate-en { color: #ffd9b8; }
+
 /* --------------------------------------------------------------------------
    选择关卡
    -------------------------------------------------------------------------- */
@@ -1511,6 +1532,8 @@ kbd {
 @media (max-width: 560px) {
   /* 手机竖屏：双人两个入口改为上下排列，避免文字挤成两行 */
   .home-duo { grid-template-columns: 1fr; }
+  .home-donate-en { display: none; }
+  .home-donate { padding: 5px 12px; font-size: 11.5px; }
 }
 
 @media (max-width: 420px) {
@@ -1537,6 +1560,8 @@ kbd {
   .home-btn-sub { font-size: 11px; }
   .home-set { min-height: 40px; padding: 6px 14px; }
   .title-foot { display: none; }
+  .home-donate { margin-top: 0; padding: 4px 10px; font-size: 11px; gap: 6px; }
+  .home-donate-en { display: none; }
   .settings-card { padding: 10px 12px; }
   /* 矮窗口：捐助页收紧二维码与间距，正文区可滚动 */
   .donate-body { gap: 9px; }
@@ -1607,6 +1632,7 @@ kbd {
   .home-btn-zh { font-size: 15px; }
   .home-btn-main .pixel { font-size: 8px; }
   .home-set { min-height: 36px; padding: 4px 12px; }
+  .home-donate { margin-top: 0; padding: 3px 10px; font-size: 11px; }
   .title-credit { padding: 4px 8px; font-size: 10px; }
   .settings-body { gap: 9px; }
   .modal-donate { padding: 10px 12px; }

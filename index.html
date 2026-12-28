@@ -107,6 +107,13 @@
         <div class="title-foot">
           <span>致敬 Doug Smith 1983 年的原作 · 关卡数据来自 Simon Hung 整理的 Apple II 原版与同人关卡集</span>
         </div>
+
+        <!-- 首页最下方：支持作者 / 请求捐助入口（点击直接打开捐助页） -->
+        <button type="button" id="btnHomeDonate" class="home-donate" title="支持作者 · 请求捐助 / Support the Developer">
+          <span class="home-donate-heart" aria-hidden="true">♥</span>
+          <span class="home-donate-zh">喜欢这个游戏？支持作者 · 请求捐助</span>
+          <span class="home-donate-en pixel">SUPPORT THE DEVELOPER</span>
+        </button>
       </div>
       <!-- 首页右下角：版本号与制作人 -->
       <div class="title-credit">
@@ -440,7 +447,7 @@
         </div>
 
         <div class="modal-actions">
-          <button type="button" class="btn btn-primary btn-block" data-close="donate"><span class="pixel">BACK</span><span>返回设置</span></button>
+          <button type="button" class="btn btn-primary btn-block" data-close="donate"><span class="pixel">BACK</span><span id="donateBackLabel">返回设置</span></button>
         </div>
       </div>
     </section>

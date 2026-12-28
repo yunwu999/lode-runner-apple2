@@ -12,6 +12,6 @@
 window.LODE_DONATE = {
   author: '云雾',
   alipayQr: 'assets/alipay-qr.png',
-  paypal: '',
+  paypal: 'https://paypal.me/135817',
   kofi: '',
 };

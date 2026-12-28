@@ -120,6 +120,7 @@
   let levelSelectReturn = 'title';
   let levelSelectMode = 'solo'; // 选关页当前要开始的模式：'solo' | 'cop' | 'duel'
   let settingsReturn = 'title';
+  let donateReturn = 'settings'; // 捐助页返回目标：'settings' 设置页 | 'title' 首页（首页底部「支持作者 · 请求捐助」入口）
   let levelSelectPack = packId;
   let selectedLevel = 0;
 
@@ -532,8 +533,10 @@
     }
   }
 
-  function openDonate() {
+  function openDonate(returnTo) {
+    donateReturn = returnTo === 'title' ? 'title' : 'settings';
     renderDonate();
+    $('donateBackLabel').textContent = donateReturn === 'title' ? '返回首页' : '返回设置';
     setScreen('donate');
     showOverlay('donate');
     sound.init();
@@ -542,8 +545,12 @@
 
   function closeDonate() {
     sound.play('ui');
-    setScreen('settings');
-    showOverlay('settings');
+    if (donateReturn === 'title') {
+      showTitle();
+    } else {
+      setScreen('settings');
+      showOverlay('settings');
+    }
   }
 
   /* ------------------------------------------------------------------ */
@@ -1649,6 +1656,8 @@
     $('btnCopMode').addEventListener('click', () => startDualMode('cop'));
     $('btnDuelMode').addEventListener('click', () => startDualMode('duel'));
     $('btnSettings').addEventListener('click', () => openSettings('title'));
+    // 首页最下方：支持作者 · 请求捐助 → 直接打开捐助页（关闭时返回首页）
+    $('btnHomeDonate').addEventListener('click', () => openDonate('title'));
 
     // 工具栏
     $('btnPause').addEventListener('click', () => pauseGame(false));
@@ -1668,7 +1677,7 @@
     // 设置页：音效 / 全屏 / 打开捐助页
     $('setSound').addEventListener('click', toggleSound);
     $('setFull').addEventListener('click', toggleFullscreen);
-    $('btnOpenDonate').addEventListener('click', openDonate);
+    $('btnOpenDonate').addEventListener('click', () => openDonate('settings'));
     document.querySelectorAll('[data-close="donate"]').forEach((b) => b.addEventListener('click', closeDonate));
     $('ovDonate').addEventListener('click', (e) => {
       if (e.target === $('ovDonate')) closeDonate();
