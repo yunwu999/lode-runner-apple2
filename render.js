@@ -30,6 +30,7 @@
     white: '#fffffe',
     bright: '#ffffff',
     red: '#ff0000',
+    green: '#2ee65a',
   };
 
   /* ------------------------------------------------------------------ */
@@ -150,18 +151,21 @@
     digL: [],
     digR: [],
     runner: [],
+    runner2: [],
     guard: [],
     redhat: [],
+    copRed: [],
     banner: null,
-    glyph: { blue: {}, orange: {}, white: {} },
+    glyph: { blue: {}, orange: {}, white: {}, red: {}, green: {} },
     ready: false,
   };
 
-  function makeSprite(rows, w, h, opaque) {
+  function makeSprite(rows, w, h, opaque, palette) {
     const cv = document.createElement('canvas');
     cv.width = w;
     cv.height = h;
     const ctx = cv.getContext('2d');
+    const pal = palette || PALETTE;
     if (opaque) {
       // 原版图块是不透明黑底：梯子/绳索压在砖块之上时会遮住背后的砖块与实心砖带溢出色
       ctx.fillStyle = C.black;
@@ -170,7 +174,7 @@
     for (let y = 0; y < rows.length && y < h; y++) {
       const row = rows[y];
       for (let x = 0; x < row.length && x < w; x++) {
-        const color = PALETTE[row[x]];
+        const color = pal[row[x]];
         if (!color) continue;
         ctx.fillStyle = color;
         ctx.fillRect(x, y, 1, 1);
@@ -209,13 +213,23 @@
     S.runner = DATA.runner.map((f) => makeSprite(f, TILE_W, TILE_H));
     S.guard = DATA.guard.map((f) => makeSprite(f, TILE_W, TILE_H));
     S.redhat = DATA.redhat.map((f) => makeSprite(f, TILE_W, TILE_H));
+    // 3.0 双人模式：2 号小偷整身绿色（与白色 1 号小偷、橙色 AI 警察、红色被控警察一眼区分；绿色 = 2 号玩家）
+    S.runner2 = DATA.runner.map((f) =>
+      makeSprite(f, TILE_W, TILE_H, false, { B: C.green, w: C.green, W: C.green, O: C.green, R: C.green })
+    );
+    // 3.0 警察模式：被 2 号玩家操控的警察整身红色（保留白色面部 / 腿部细节）
+    S.copRed = DATA.guard.map((f) =>
+      makeSprite(f, TILE_W, TILE_H, false, { B: C.red, O: C.red, w: C.white, W: C.white, R: C.red })
+    );
 
-    // 字形：蓝 / 橙 / 白 三套
+    // 字形：蓝 / 橙 / 白 / 红 / 绿 五套（红字用于被控警察 / 结算，绿字用于双小偷模式 P2 计数）
     Object.keys(DATA.glyphs).forEach((ch) => {
       const rows = DATA.glyphs[ch];
       S.glyph.blue[ch] = makeGlyph(rows, C.blue);
       S.glyph.orange[ch] = makeGlyph(rows, C.orange);
       S.glyph.white[ch] = makeGlyph(rows, C.white);
+      S.glyph.red[ch] = makeGlyph(rows, C.red);
+      S.glyph.green[ch] = makeGlyph(rows, C.green);
     });
 
     // 过关横幅（2.2）：原版 DATA.banner 点阵写的是 GAME OVER，这里改成庆祝字样
@@ -523,13 +537,16 @@
 
     _drawXOverlay(ctx, game) {
       // 跑者站在假砖里时，砖块以半透明盖在他身上（与原版一致）
-      const r = game.runner;
-      if (!r) return;
-      if (r.x < 0 || r.x >= COLS) return;
-      if (game.cur[r.y] && game.cur[r.y][r.x] === 'X') {
-        ctx.globalAlpha = 0.5;
-        ctx.drawImage(S.brick, r.x * TILE_W, r.y * TILE_H);
-        ctx.globalAlpha = 1;
+      const list = game.mode === 'duel' && game.runner2 ? [game.runner, game.runner2] : [game.runner];
+      for (let i = 0; i < list.length; i++) {
+        const r = list[i];
+        if (!r || r.dead) continue;
+        if (r.x < 0 || r.x >= COLS) continue;
+        if (game.cur[r.y] && game.cur[r.y][r.x] === 'X') {
+          ctx.globalAlpha = 0.5;
+          ctx.drawImage(S.brick, r.x * TILE_W, r.y * TILE_H);
+          ctx.globalAlpha = 1;
+        }
       }
     }
 
@@ -547,11 +564,13 @@
       const E = root.LodeEngine;
       const gSpeed = E ? E.PLAYER_SPEED_X * E.guardSpeedFactor(game.guards.length) : 3.0;
       const guardFps = (23 * 0.3) / gSpeed;
+      const copMode = game.mode === 'cop';
       for (let i = 0; i < game.guards.length; i++) {
         const g = game.guards[i];
         if (g.hidden) continue;
-        const set = g.gold ? S.redhat : S.guard;
-        const spr = set[guardFrame(g, time, guardFps)];
+        const frame = guardFrame(g, time, guardFps);
+        // 3.0 警察模式：2 号玩家当前操控的警察整身红色，其余警察保持原版配色
+        const spr = copMode && g === game.cop ? S.copRed[frame] : (g.gold ? S.redhat : S.guard)[frame];
         if (!spr) continue;
         const px = Math.round((g.x + g.ox) * TILE_W);
         const py = Math.round((g.y + g.oy) * TILE_H);
@@ -561,17 +580,30 @@
 
     _drawRunner(ctx, game) {
       const r = game.runner;
-      if (!r) return;
+      const duel = game.mode === 'duel';
       // 关卡开场等待玩家按键：主角慢速闪烁（亮 0.3s / 灭 0.3s），守卫保持静止
-      if (game.state === 'ready') {
-        const phase = Math.floor((game.stateT || 0) / READY_BLINK_HALF) % 2;
-        if (phase === 1) return;
+      const readyBlink = game.state === 'ready' && Math.floor((game.stateT || 0) / READY_BLINK_HALF) % 2 === 1;
+      if (r && !readyBlink) {
+        // 双小偷模式：死亡等待重生期间不画；重生无敌期闪烁；其余情况与单人完全相同
+        // 警察模式：从上方重生后的短暂无敌期同样闪烁提示
+        let hide = false;
+        if (duel) {
+          if (r.dead) hide = true;
+          else if (r.invulnT > 0 && Math.floor((game.time || 0) * 14) % 3 === 0) hide = true;
+        } else if (game.mode === 'cop' && r.invulnT > 0 && Math.floor((game.time || 0) * 14) % 3 === 0) {
+          hide = true;
+        }
+        if (!hide) {
+          const spr = S.runner[runnerFrame(r)];
+          if (spr) ctx.drawImage(spr, Math.round((r.x + r.ox) * TILE_W), Math.round((r.y + r.oy) * TILE_H));
+        }
       }
-      const spr = S.runner[runnerFrame(r)];
-      if (!spr) return;
-      const px = Math.round((r.x + r.ox) * TILE_W);
-      const py = Math.round((r.y + r.oy) * TILE_H);
-      ctx.drawImage(spr, px, py);
+      if (!duel) return;
+      const r2 = game.runner2;
+      if (!r2 || r2.dead || readyBlink) return;
+      if (r2.invulnT > 0 && Math.floor((game.time || 0) * 14 + 1) % 3 === 0) return;
+      const spr2 = S.runner2[runnerFrame(r2)];
+      if (spr2) ctx.drawImage(spr2, Math.round((r2.x + r2.ox) * TILE_W), Math.round((r2.y + r2.oy) * TILE_H));
     }
 
     /* --------------------------- HUD --------------------------- */
@@ -580,6 +612,12 @@
       // 棋盘下方 4px 实心蓝条
       ctx.fillStyle = C.blue;
       ctx.fillRect(1, STRIP_Y, W - 1, STRIP_H);
+
+      // 3.0 双小偷模式：HUD 改为显示 P1 / P2 宝箱数与剩余时间
+      if (game.mode === 'duel') {
+        this._drawDuelHud(ctx, game);
+        return;
+      }
 
       const score = String(Math.max(0, Math.floor(game.score))).padStart(7, '0').slice(-7);
       const men = String(Math.max(0, game.lives)).padStart(3, '0').slice(-3);
@@ -591,6 +629,20 @@
       drawText(ctx, men, 162, HUD_Y, 'orange');
       drawText(ctx, 'LEVEL', 201, HUD_Y, 'blue');
       drawText(ctx, level, 252, HUD_Y, 'orange');
+    }
+
+    _drawDuelHud(ctx, game) {
+      const p1 = String(Math.max(0, game.runner ? game.runner.gold : 0)).padStart(2, '0').slice(-2);
+      const p2 = String(Math.max(0, game.runner2 ? game.runner2.gold : 0)).padStart(2, '0').slice(-2);
+      const secs = Math.max(0, Math.ceil(game.timeLeft || 0));
+      const time = String(Math.floor(secs / 60)).padStart(2, '0') + ':' + String(secs % 60).padStart(2, '0');
+      // 28 列 × 10px 字符网格：P1 03  P2 05  TIME 01:30（颜色对应精灵：P1 白 / P2 绿 / 时间 橙）
+      drawText(ctx, 'P1', 21, HUD_Y, 'blue');
+      drawText(ctx, p1, 41, HUD_Y, 'white');
+      drawText(ctx, 'P2', 101, HUD_Y, 'green');
+      drawText(ctx, p2, 121, HUD_Y, 'green');
+      drawText(ctx, 'TIME', 171, HUD_Y, 'blue');
+      drawText(ctx, time, 211, HUD_Y, 'orange');
     }
 
     _drawBanner(ctx, game) {

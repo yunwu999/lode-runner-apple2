@@ -2,8 +2,9 @@
 """把工作区源码打包成自包含单文件离线版 lode-runner-apple2.html。
 
 用法：python tools/build_single.py
-输入：index.html、style.css、levels.js、engine.js、render.js、audio.js、main.js、
+输入：index.html、style.css、levels.js、engine.js、modes.js、render.js、audio.js、donate.js、main.js、
       assets/fonts/PressStart2P-Regular.ttf、assets/favicon.svg
+      （可选）assets/alipay-qr.png|jpg|jpeg|webp —— 存在时自动内联进 donate.js 的配置
 输出：lode-runner-apple2.html（零外部依赖，file:// 双击可玩；不含 analytics 标签）
 """
 import base64
@@ -11,7 +12,25 @@ import pathlib
 import re
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-SCRIPTS = ['levels.js', 'engine.js', 'render.js', 'audio.js', 'main.js']
+SCRIPTS = ['levels.js', 'engine.js', 'modes.js', 'render.js', 'audio.js', 'donate.js', 'main.js']
+QR_FILES = [
+    ('assets/alipay-qr.png', 'image/png'),
+    ('assets/alipay-qr.jpg', 'image/jpeg'),
+    ('assets/alipay-qr.jpeg', 'image/jpeg'),
+    ('assets/alipay-qr.webp', 'image/webp'),
+]
+
+
+def inline_donate_qr(code: str) -> str:
+    """单文件版：把支付宝收款码图片内联成 data URI，离线双击也能显示收款码。"""
+    for rel, mime in QR_FILES:
+        p = ROOT / rel
+        if p.exists():
+            b64 = base64.b64encode(p.read_bytes()).decode()
+            data_uri = f'data:{mime};base64,{b64}'
+            code = code.replace("'assets/alipay-qr.png'", repr(data_uri))
+            break
+    return code
 
 
 def build() -> str:
@@ -40,6 +59,8 @@ def build() -> str:
 
     for name in SCRIPTS:
         code = (ROOT / name).read_text(encoding='utf-8')
+        if name == 'donate.js':
+            code = inline_donate_qr(code)
         tag = f'  <script src="{name}"></script>'
         assert tag in html, f'script tag not found: {name}'
         assert '</script>' not in code, f'{name} contains </script>, cannot inline safely'

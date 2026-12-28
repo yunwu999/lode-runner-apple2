@@ -2,8 +2,16 @@
 
 一个纯前端、零依赖、零构建的《淘金者》（Lode Runner）网页游戏：**固定 28 × 16 格棋盘，所有内容永远显示在同一屏内，没有任何卷轴或滚动**；**画面与角色造型按 B 站 Apple II 原版实机录像（BV1Gy4y1W7Vv）逐像素对齐**，并使用 LodeRunner_TotalRecall 的 APPLE2 主题精灵与音效作为第一手参考；**434 张关卡全部来自原版与既有同人关卡集，没有一张是程序生成的**。
 
-![版本](https://img.shields.io/badge/version-2.5-ff6a13) ![关卡数](https://img.shields.io/badge/levels-434%20%2F%205%20packs-1f8fff) ![deps](https://img.shields.io/badge/dependencies-0-ff6a13) ![build](https://img.shields.io/badge/build-none-93a7bf)
+![版本](https://img.shields.io/badge/version-3.0-ff6a13) ![关卡数](https://img.shields.io/badge/levels-434%20%2F%205%20packs-1f8fff) ![deps](https://img.shields.io/badge/dependencies-0-ff6a13) ![build](https://img.shields.io/badge/build-none-93a7bf) ![license](https://img.shields.io/badge/license-Non--Commercial-93a7bf)
 
+> **版权与使用限制（请先阅读）**：本项目是作者（云雾）作为一名学生出于个人兴趣开发的**非商业学习作品**，与《淘金者 / Lode Runner》原权利人无关联，也未获其授权或背书。**未经作者书面授权，禁止将本项目的全部或部分内容用于任何商业开发与应用**（销售、付费下载、广告或内购变现、商业课程、嵌入商业产品等）；欢迎个人学习、免费游玩与非商业分享。完整声明见 [`LICENSE`](LICENSE)，游戏内「设置与说明 → 版权声明」同步展示。
+
+> **3.0 更新（定版，已发布到 GitHub Pages）**：新增两个**双人对战模式**，**单人模式的逻辑与界面完全冻结不变**（`engine.js` 一字未改，双人规则全部写在新增的 `modes.js` 里，用子类继承 `Game`；单人仍是原来的 `E.Game`，`tests/engine.test.js` 38 项回归全过）。首页改版为「单人 / 警察模式 / 双小偷模式 / 设置」四个入口，第二页选关；设置页集中键位、速度、音效、全屏与三种模式规则，并新增**版权声明**与**支持作者（捐助）**页面（中英文双语，见下文「支持作者」）。
+> - **首页改版**：第一页只保留标志 + 一句简介 + 三个入口（**单人模式** / **警察模式** / **双小偷模式**）+ 设置按钮；点入口后在**第二页选择关卡**（顶部模式条标明本局模式，点「开始」才开局）。键位、速度、音效、全屏与三种模式的规则说明统一放在**「设置与说明」页面**（首页 `SETTINGS` 或暂停面板 `GUIDE` 进入）。
+> - **警察模式**：1 号玩家仍扮演原来的小偷（白色，**3 条命**）；2 号玩家开局随机成为地图上的一名警察，**显示为红色**，用 `I J K L` 自由移动追击小偷。跑动中随时按 `H` 切换到下一名可用警察（被切换到的变红，1.2 秒冷却）；按 `空格` 冲刺 1 秒（速度 ×1.5，冷却 9 秒）。**所有警察之间可以互相穿越**（`CopGame.guardAt` 对 AI 与玩家控制的警察都不再互相阻挡，不会撞在一起卡住）；**警察不能挖洞**（旧版 `U / O` 凿洞已取消）。红色警察或 AI 警察抓到小偷、或被合拢的砖块夹住，小偷就**扣 1 条命并从关卡上方随机位置跳下重生**（1.2 秒无敌闪烁，洞口复原、守卫复位、冲刺与切换冷却清零）；**3 条命全部耗尽**才判警察胜（`COP WIN`）；小偷收齐金块并爬到顶行逃脱 → 小偷胜（`THIEF WIN`）。
+> - **双小偷模式**：两名小偷随机出生在不同位置（**P1 白色、P2 绿色**，橙色是 AI 警察），地面（所有可站立格）铺满宝箱，限时 90 秒，宝箱多者胜。**出生点筛选**：只从「可自由移动」的格子里选（左右或向下能走到至少 `DUEL_MOBILE_MIN = 12` 格、或能爬梯向上），尽量避免生成在砖缝 / 死坑里；重生点同样优先选可移动的顶部平台格。**自杀按钮**：卡在无法移动的位置时，按 `B`（P1）/ `N`（P2）或点顶部状态条上的「重生」按钮即可**立刻在随机位置重生**（2 秒冷却，不扣宝箱，带 1.5 秒无敌）。**相撞抢宝箱**：两人撞在一起时，宝箱少的一方从多的一方抢走 1 个并互相弹开、硬直 0.28 秒（2 秒冷却；数量相同只弹开）。被警察抓到或掉进洞里被合拢封住 → **掉落 1 个宝箱**回场地、1 秒后从顶部「重生层」平台随机位置重生并带 1.5 秒无敌，生命无限；警察沿用单人 AI 追击最近的小偷（同距优先追领先者），但不捡宝箱。宝箱抢光或时间到即结算。
+> - 界面：双人模式顶部常驻状态条（警察模式：金块 / 生命 n/3 / 警察编号 / 冲刺冷却 / 键位；双小偷模式：双方宝箱数、倒计时、P2 绿色、卡住时的「重生」按钮与冷却倒计时），舞台自动下移让出顶部黑边、不遮挡棋盘顶行；事件气泡（切换、冲刺、抢宝箱、被抓、原地重生、上方重生）；专属结算面板（`COP WIN / THIEF WIN`、`P1 WIN / P2 WIN / DRAW`）与暂停面板数据；双人模式不启用秘籍、不写入单人进度。
+>
 > **2.5 更新**：**爬梯守卫彻底不能抓到从梯子两侧往下跳的主角**——2.1 的规则只排除 `fallL / fallR` 下落帧，落地瞬间的 `stop` 或起步离开的 `left / right` 帧仍可能被相邻列的爬梯守卫按像素距离误判抓到。2.5 改为按格判定：只要守卫处于爬梯状态（`state === 'updown'` 或身处 `H` 梯格），就**绝不抓到任何不同列（`g.x !== r.x`）的主角**，覆盖下跳、下落、擦身、落地、起步等全部状态；主角落到守卫所在的同一梯子列、或守卫离开梯子站到普通地面格时，碰撞判定不变。第 075 关左右长梯旁的该问题已实测消除，标题右下角同步为 `VER 2.5`。**同版本补充修复（2.6）**：① 守卫刚从梯子横迈半步、身体仍贴梯时，主角下落或从爬梯半路往外跳的全过程也绝不抓（`fallGrace = 0.28s`）；② 守卫带宝箱掉进陷阱时，宝箱 **100%** 出现在守卫头顶，不再有几率留在坑里（根因是 `goldTimer === 0` 时 `_dropGoldAt` 先把金块丢进洞口）。
 >
 > **2.4 更新**：**洞口保持时间延长 2 秒**——`HOLE_OPEN_TIME` 由 `4.0` 秒改为 `6.0` 秒，从开始挖洞到砖块完全复原的总时长由约 4.93 秒延长到约 **6.93 秒**，解决「左上角挖开砖块绕一圈拿宝物，回来时砖块已经合拢、这一关过不去」的问题；标题右下角版本号同步为 `VER 2.4`，秘籍「大洞」说明与文档同步更新。在线版本已发布到 GitHub Pages，并在仓库首页 / README 提供**单文件离线版一键游玩入口**。
@@ -20,10 +28,10 @@
 
 ## 立即游玩
 
-- **在线直接玩（长期固定链接，打开即玩）**：
-  - 完整版（GitHub Pages）：https://yunwu999.github.io/lode-runner-apple2/
-  - **单机网页版直链**（零外部依赖、单文件，点开即玩，也可下载后离线双击）：https://yunwu999.github.io/lode-runner-apple2/lode-runner-apple2.html
-  - > 注意：在 GitHub 仓库页面里点 `lode-runner-apple2.html` 看到的是源码浏览页（GitHub 不会在 blob 页运行 HTML），请点上面的 Pages 链接或仓库右侧的 **Website** 入口直接游玩；也可点仓库首页的「在线直接玩」按钮。
+- **▶ 在线直接玩（长期固定链接，点开即玩）**：
+  - 主站（推荐，GitHub Pages，仓库右侧 **Website** 即指向这里）：**https://yunwu999.github.io/lode-runner-apple2/**
+  - **单机网页版直链**（零外部依赖、单文件，点开即玩，也可下载后离线双击）：**https://yunwu999.github.io/lode-runner-apple2/lode-runner-apple2.html**
+  - > 注意：在 GitHub 仓库页面里点 `index.html` 或 `lode-runner-apple2.html` 看到的是源码浏览页（GitHub 不会在 blob 页运行 HTML），请点上面的 Pages 链接或仓库右侧的 **Website** 入口直接游玩。
 - **本地直接打开**：双击 `index.html` 即可（Chrome / Edge / Firefox / Safari 均可，字体与脚本全部走相对路径）。
 - **单文件离线版**：`lode-runner-apple2.html` 内联了全部脚本、样式、字体与图标，零外部依赖，可单独发给别人双击游玩；修改源码后运行 `python tools/build_single.py` 重新生成。
 - **本地服务器（推荐）**：
@@ -53,9 +61,46 @@
 | 音效开关 | `M` |
 | 全屏切换 | `F` |
 | 跳过过关 / 开场演出 | `Enter` / `空格` |
-| 标题页直接开始 | `Enter` |
+| 首页直接进入单人选关页 | `Enter`（首页按 `Enter` 等同于点「单人模式」） |
 
 触屏设备会自动在屏幕下方显示虚拟方向键和 `Z 左挖` / `X 右挖` 按钮；横屏时舞台左右让出控制区，工具栏竖排到右缘，棋盘不会被遮挡。
+
+### 双人模式键位（3.0 新增）
+
+在**首页**点「警察模式」或「双小偷模式」→ 在**第二页选关**（顶部模式条会标明当前模式）→ 点「开始」进入对局。1 号玩家沿用单人键位，2 号玩家使用 `I J K L` 区（与 1 号玩家互不干扰，可同时按）：
+
+| 动作 | 1 号玩家（P1） | 2 号玩家（P2） |
+| --- | --- | --- |
+| 移动 / 爬梯 / 爬绳 / 松手 | `←` `→` `↑` `↓` 或 `W` `A` `S` `D` | `I` 上 · `J` 左 · `K` 下 · `L` 右 |
+| 向左挖坑 / 向右挖坑 | `Z`（或 `,`） / `X`（或 `.`） | `U` 左挖 / `O` 右挖（仅双小偷模式；警察不能挖洞） |
+| 警察模式：切换到下一名警察 | — | `H`（1.2 秒冷却，被切换到的警察变红） |
+| 警察模式：冲刺 1 秒（×1.5 速度） | — | `空格`（冷却 9 秒） |
+| 双小偷模式：卡住时原地重生 | `B`（或点状态条上 P1 的「重生」按钮） | `N`（或点状态条上 P2 的「重生」按钮），2 秒冷却 |
+| 暂停 / 重开本关 / 返回首页 | `P` / `Esc` 暂停，`R` 重开，暂停面板可返回首页 | 同左（暂停、重开为全局键） |
+
+双人模式下 `L` 不再触发选关，`Enter / 空格` 在结算面板里是「再来一局」；秘籍序列与单人进度读写对双人模式全部关闭。键位常驻显示在顶部状态条里，触屏设备不显示开局文字提示。
+
+### 双人模式规则与平衡设计（3.0 新增）
+
+- **警察模式（`CopGame`，`mode='cop'`）**：P1 仍是原来那个白色小偷（**3 条命**），目标不变——收齐金块、爬到顶行逃脱。P2 开局随机成为地图上的某一名警察（**红色**），用 `I J K L` 自由移动；其余警察仍是橙色 AI，按单人 AI 追击小偷。
+  - **警察互穿**：`CopGame.guardAt()` 对所有警察查询一律返回 `null`，AI 寻路、AI 下落判定与玩家移动都不再把其他警察当成障碍——AI 警察可以直接走过静止的 P2 警察所在格，两名警察迎面相遇也会互相穿过，不会撞在一起卡住。
+  - **取消挖洞**：3.0 调整版删除了警察的凿洞能力（`copDig / copDigLeft / COP_DIG_MAX` 全部移除，`U / O` 在警察模式不再有任何效果，状态条也不再显示挖洞次数）。
+  - **切换（`H`）**：循环选中下一名「可行动」的警察（跳过被困 / 重生中 / 已埋的），被选中者立刻变红由 P2 控制，原警察交还 AI。冷却 1.2 秒，防止在多名警察间瞬移围堵。
+  - **冲刺（`空格`）**：1 秒内速度 ×1.5，冷却 9 秒，用于最后关头的直线追击或绕过梯子包抄。
+  - **速度平衡**：被 P2 操控的红色警察移动速度是小偷的 `0.95×`，比 AI 警察（随数量减速到 2/3、1/2…）更快但略慢于小偷，所以单靠追追不上、必须用冲刺与切人配合。
+  - **3 条命与上方重生**：红色警察或 AI 警察抓到小偷、小偷被合拢的砖块夹住，都只**扣 1 条命**；还有剩余生命时，小偷立刻**从关卡上方随机位置生成并跳下**（前 5 行中挑选下方有落脚点的空位，优先可站立平台；重生后 1.2 秒无敌闪烁，期间警察碰不到他；同时洞口复原、所有守卫回到出生点、冲刺与切换冷却清零，已吃的金块保留）。**3 条命全部耗尽**才判警察胜（`COP WIN`，`winReason = 'lives'`）；红色警察抓到与 AI 抓到在扣命规则上完全一致，不存在「AI 抓到直接输」。
+  - **胜负**：小偷 3 条命耗尽 → 警察胜（`COP WIN`）；小偷收齐金块并爬到顶行 → 小偷胜（`THIEF WIN`）。
+- **双小偷模式（`ThiefDuelGame`，`mode='duel'`）**：两名小偷同时在场，随机出生在不同位置（**P1 白色、P2 绿色**，橙色仍是 AI 警察）。地面所有可站立格都铺上宝箱（每关至少 12 个，不足时补到 48 个），限时 **90 秒**，宝箱多者胜；宝箱被抢光或时间到立即结算。
+  - **出生点优化**：出生池只取「可自由移动」的格（`isMobileCell`：按左右 / 向下（可爬梯向上）做有向可达搜索，能走到至少 `DUEL_MOBILE_MIN = 12` 个格才算可移动），避开砖缝、死坑与孤立平台；候选不足时逐级放宽条件，绝不会把两名小偷生成在同一个格子里。全部 434 关实测所有出生点 100% 可移动（最少也能走到 12 格）。
+  - **自杀重生（卡住自救）**：`B`（P1）/ `N`（P2）或点顶部状态条里的「重生」按钮，立即把该玩家传送到顶部随机可站立格重生（优先可移动的格），不扣宝箱、不扣分，带 1.5 秒无敌，**2 秒冷却**（冷却中按钮变灰并显示 `重生 x.xs`，按键无效）；对局未开始（`ready`）时按 `B / N` 会先唤醒对局再重生；死亡动画中或对局结束时不可用。
+  - **相撞抢宝箱**：两名小偷撞在一起时，宝箱**少的一方从多的一方抢走 1 个**并互相弹开、硬直 0.28 秒（2 秒冷却；数量相同只弹开不抢）。这既是追分手段，也是阻止对方连续吃箱的干扰手段。
+  - **死亡与重生**：被 AI 警察抓到、或掉进洞里被合拢封住 → **掉落 1 个宝箱**回场地（总数不变）、1 秒后从顶部「重生层」平台随机位置重生，并获得 1.5 秒无敌（闪烁）。生命无限，不扣命，只损失宝箱。
+  - **AI 警察**：沿用单人 AI，但会**追最近的那名小偷**（同距时优先追宝箱多的一方），不捡宝箱；被合拢砖块埋掉时身上若带着被撞落的宝箱会原地放回。
+  - **重生层**：每关开局先找出顶部第一层「有可站立空位」的行作为重生层，该层不铺宝箱、也不作为出生点，保证两名小偷始终从上方平台重生且不会卡进砖缝。
+  - **结算**：`P1 WIN / P2 WIN / DRAW`，面板同时显示双方宝箱数、被抢次数与剩余时间。
+- **界面**：双人模式顶部常驻状态条（警察模式：`P1 小偷 金块 x/y · 生命 n/3`、`P2 警察 #n` 与冲刺状态、`H 切换警察 · Space 冲刺`；双小偷模式：`P1 小偷`（白）与 `P2 小偷`（绿）的宝箱数、倒计时、`卡住时 P1 [B] P2 [N]` 两个「重生」按钮）；舞台按状态条实际高度自动下移，不遮挡棋盘；事件气泡提示切换、冲刺、抢宝箱、被抓、原地重生、上方重生；专属结算面板与暂停面板。
+
+---
 
 ### 运行速度
 
@@ -138,17 +183,21 @@
 ## 技术结构
 
 ```
-index.html          页面结构：舞台 canvas、工具栏（含秘籍徽标）、触屏键、标题（右下角版本署名）/ 选关 / 说明 / 暂停 / 秘籍面板 / 失败 / 通关覆盖层
-style.css           全部界面样式与响应式（宽屏竖排工具栏、触屏横屏让出控制区、触屏竖屏提示位置等）
+index.html          页面结构：舞台 canvas、工具栏（含秘籍徽标）、触屏键、首页（标志 + 简介 + 单人 / 警察模式 / 双小偷模式 / 设置入口 + 右下角版本署名）、选关页（模式条 + 关卡集标签 + 关卡网格 + 预览 + 开始按钮）、设置与说明页（速度 / 音效 / 全屏 + 键位 + 三种模式规则卡片 + 版权声明 + 支持作者卡片）、支持作者捐助页 `#ovDonate`（中英双语：支付宝收款码 / PayPal）、暂停 / 秘籍面板 / 失败 / 通关覆盖层 / 双人状态条 / 双人结算面板
+style.css           全部界面样式与响应式（首页、选关页、设置页、版权与支持卡片、捐助页、宽屏竖排工具栏、触屏横屏让出控制区、触屏竖屏提示位置、矮窗口 / 横屏手机下选关与捐助弹窗压缩、双人状态条与舞台让位等）
 levels.js           434 关数据 + 5 个关卡集的元信息（IIFE 挂到 window.LODE_PACKS，同时支持 module.exports）
-engine.js           纯逻辑规则引擎（无 DOM，可在 Node 中直接测试）
-render.js           画布渲染：手绘精灵、图块两遍绘制（砖块 → 不透明梯子/绳索）、洞、HUD、横幅、转场、选关静态预览
-audio.js            WebAudio 实时音效合成
-main.js             界面状态机、输入、存档、固定步长主循环、全屏
+engine.js           纯逻辑规则引擎（无 DOM，可在 Node 中直接测试）；3.0 起冻结不改（与 2.5 逐字节一致），双人模式以子类扩展
+modes.js            3.0 双人模式规则：CopGame（警察模式）/ ThiefDuelGame（双小偷模式），继承 engine.js 的 Game，挂 window.LodeModes 并支持 module.exports
+render.js           画布渲染：手绘精灵、图块两遍绘制（砖块 → 不透明梯子/绳索）、洞、HUD、横幅、转场、选关静态预览、双人 HUD（P1 白 / P2 绿，警察模式无敌闪烁）
+audio.js            WebAudio 实时音效合成（含 3.0 的 copSwitch / copSprint / steal / copWin / duelWin）
+donate.js           捐助页配置（作者维护）：`alipayQr` 支付宝收款码图片路径、`paypal` PayPal 收款链接、`kofi` 可选；留空或图片缺失时界面自动显示「即将补充 / 即将开通」占位
+main.js             界面状态机（首页 → 选关页 → 开局）、输入（含 P2 键位与 B / N 自杀重生）、存档、固定步长主循环、全屏、设置页、捐助页（`openDonate / closeDonate / renderDonate`，校验 https 链接与图片路径）、双人状态条与结算面板
+LICENSE             版权与使用声明（中英双语）：非商业学习作品、禁止未授权商业开发与应用、关卡与第三方内容说明、免责声明
 assets/fonts/       Press Start 2P 字体与 OFL 许可
 assets/favicon.svg  站点图标
-tests/engine.test.js 引擎逻辑测试（Node 直接运行）
-tools/build_single.py 单文件离线版打包脚本（生成 lode-runner-apple2.html）
+tests/engine.test.js 引擎逻辑测试（单人冻结回归，38 项）
+tests/modes.test.js  双人模式逻辑测试（42 项）
+tools/build_single.py 单文件离线版打包脚本（生成 lode-runner-apple2.html，脚本顺序含 modes.js 与 donate.js；存在 assets/alipay-qr.* 时自动把收款码内联为 data URI）
 ```
 
 ### 规则引擎 `engine.js`
@@ -162,6 +211,17 @@ tools/build_single.py 单文件离线版打包脚本（生成 lode-runner-apple2
 - 守卫 AI（`_aiScanLevel` / `_aiScanDown` / `_aiScanUp` / `_aiScanHorizontal` / `_aiFalling` / `_aiScan` / `_aiMoveGuard`，评级上限 `255`）参考 loderunner-ng 与 TotalRecall 的行为实现：会追跑者、会爬梯 / 走横杆 / 掉落、会捡起金块并在被困或超时后把金块掉在坑上方。
 - 事件通过 `onEvent(type, data)` 回调抛给界面层：`ready / playStart / dig / gold / exitOpen / fall / land / ropeGrab / trap / buried / reborn / die / win / winDone / deathDone`，以及 2.2 秘籍新增的 `bounce / teleport`；`gold` 事件可能带 `buried: true`（被埋携金）、`trapped: true`（掉金无位）、`all: true`（吸金）、`crushed: true`（2.3：洞口合拢把金块夹没）。
 
+### 双人模式 `modes.js`（3.0）
+
+- **冻结单人的实现方式**：`engine.js` 一字不改（与 `versions/2.5/engine.js` 逐字节一致，SHA-256 `30a960e4…5549`），`modes.js` 通过 `class CopGame extends E.Game`、`class ThiefDuelGame extends E.Game` 继承并只覆写需要变化的方法，其余全部 `E.Game.prototype.*` 复用（`_runnerTick / _aiMoveGuard / _guardStep / _aiFalling / _updateHoles / _makeGuard` 等）；`render.js` 的单人绘制路径逐像素不变，只在 `mode === 'cop' | 'duel'` 时走新增分支。单人模式仍是原始的 `E.Game`（没有 `mode` 字段），因此首页改版只改了入口与选关流程，开局后的一切实现在 2.5 里原封不动。
+- **共享常量**：`COP_LIVES = 3`、`COP_SPEED_FACTOR = 0.95`、`COP_SPRINT_TIME = 1.0`、`COP_SPRINT_MULT = 1.5`、`COP_SPRINT_CD = 9.0`、`COP_SWITCH_CD = 1.2`、`COP_INVULN_TIME = 1.2`、`DUEL_TIME_LIMIT = 90`、`DUEL_RESPAWN_TIME = 1.0`、`DUEL_INVULN_TIME = 1.5`、`DUEL_BUMP_CD = 2.0`、`DUEL_BUMP_STUN = 0.28`、`DUEL_STEAL = 1`、`DUEL_MIN_GOLD = 12`、`DUEL_SUICIDE_CD = 2.0`、`DUEL_MOBILE_MIN = 12`。旧版的 `COP_DIG_MAX / COP_DIG_LOCK / copDig / copDigLeft / copDigLock / _copCatch` 已全部删除。
+- **模块级工具函数**（导出到 `window.LodeModes` 供测试）：`topStandRow(game, exclude, accept)` 从顶行向下找第一行「空位且下方可落脚」的格；`isMobileCell(game, x, y, minSize)` 以有向可达搜索（左右 / 向下，仅 `H` 可上）判断站在该格能否走到至少 `minSize` 个格。
+- **`CopGame`**：`copIndex / cop / copSwitchCd / copSprintT / copSprintCd`；`guardAt(x, y, exclude)` 对所有警察查询一律返回 `null`（**警察互穿**，AI 寻路 / AI 下落 / 玩家移动都不再被其他警察阻挡）；`_initCop()` 设 `lives = COP_LIVES`、`runner.invulnT = 0`；`_detectCollision()` 被合拢砖块夹住 → `_killRunner('brick')`，无敌期内跳过警察接触，红色警察与 AI 警察碰到都只 → `_killRunner('guard')`；`afterThiefDeath()` 扣 1 条命，耗尽 → `state='over'; winner='cop'; winReason='lives'` 并发 `duelEnd`，否则 `respawnThief()`；`_pickTopSpawn()` 在前 5 行（`y ≤ min(4, ROWS-2)`）随机挑空位（下方须是 `' ' | '-' | 'X'` 以自然下落），无合适格时退回 `topStandRow`；`respawnThief()` 复原所有洞口、把守卫复位到 `guardStarts`、置 `state='fallR'`、`fallGrace`、`invulnT = COP_INVULN_TIME`，清冲刺 / 切换冷却并发 `respawn { x, y }`；`copSwitch()` 循环找下一名可行动警察，`copSprint()` 进入 1 秒加速；`_copTick` 以 `COP_SPEED_FACTOR × 小偷速度` 推进、冲刺时再乘 `COP_SPRINT_MULT`；`_aiTick` 跳过被控警察的 AI 移动（爬出坑仍交给 AI）；`_win()` 重写为 `winner = 'thief', winReason = 'escape'` 后调父类；`summary()` 返回 `{ mode, winner, reason, gold, totalGold, lives, score, copIndex, guardCount }`。
+- **`ThiefDuelGame`**：第二名小偷 `runner2`（字段同 `runner`，另有 `id / gold / invulnT / respawnT / bumpT / suicideCd`）；`setInput2(dir)`、`queueDig2(dir)` 写入 `input2 / digBuffer2`，`_tickThief(which, dt)` 临时替换 `this.runner / inputKey / digBuffer` 后调用父类 `_runnerTick`，硬直（`bumpT > 0`）期间两名小偷的移动与挖坑输入都被锁住；`_initDuel()` 的出生池 = `standCells()` 去掉重生层并逐格过 `isMobileCell`（不足 2 个时逐级放宽），`makeThief` 带 `suicideCd: 0`；`_topStandRow(exclude)` 找到顶部第一层可站立空位，`_initDuel` 据此设 `respawnRow`（不铺宝箱、不作出生点）；`suicide(which)` 在 `ready` 时先 `_wake()`，`playing` 且该小偷存活、冷却为 0 时把 `suicideCd = DUEL_SUICIDE_CD`、清 `bumpT` 并 `_respawnThief(t, true)`（返回 `true`），否则返回 `false`；`_respawnThief(t, suicide)` 优先 `topStandRow(…, isMobileCell)`，否则 `topStandRow(…)`，置 `state='stop'`、`invulnT = DUEL_INVULN_TIME` 并发 `duelRespawn { player, x, y, suicide }`；`_killThief(t, cause)` 掉落 1 个宝箱（`gold -= 1` 并 `_dropThiefGold` 放回原地，`totalGold` 不变）后 1 秒重生；`_bumpThieves` 实现相撞抢宝箱（`DUEL_STEAL`）与双方弹开硬直；`_duelCollisions(dt)` 负责吃宝箱计分、被合拢砖封住死亡、AI 警察抓捕（沿用 2.5 / 2.6 爬梯豁免判定）、相撞、抢光 / 超时结算；`_pickTarget(g)` 让 AI 追最近的小偷（同距追宝箱多者）；`_buryGuard` 把守卫携带的宝箱放回原地；`_checkExit` 置空；`_endDuel(reason)` 置 `state = 'over'` 并发 `duelEnd`；`summary()` 返回 `{ mode, winner, reason, p1, p2, p1Score, p2Score, timeLeft, totalGold }`（`winner` 为 `'p1' | 'p2' | 'draw'`）。
+- **事件**：`copSwitch / copSprint / steal / duelDie / duelRespawn / duelEnd`（以及警察模式里 `respawn`），由 `main.js` 的 `handleGameEvent` 转成音效、气泡与结算面板；`duelRespawn` 带 `suicide: true` 时气泡为「P? 原地重生」，普通重生为「小偷从上方重生 · 剩余 n 条命」。
+- **界面层关键点**：`gameMode`（`'solo' | 'cop' | 'duel'`）；首页 `#btnStart`（单人）/ `#btnCopMode`、`#btnDuelMode`（双人）/ `#btnSettings`（设置）→ `openLevelSelect(returnTo, mode)` 打开第二页选关（`#levelModeBar` 显示 `SOLO / COP MODE / GOLD DUEL` 与说明，`#btnPlayLevel` 文案带模式名）→ `startLevelFromSelect()` 按模式开局；`keyDirs2 = { KeyI: 'up', KeyJ: 'left', KeyK: 'down', KeyL: 'right' }` 与独立方向栈 `keyDirStack2`；`KeyB / KeyN` 仅在 `duel` 调用 `game.suicide(1 | 2)`，`KeyU / KeyO` 仅在 `duel` 调用 `queueDig2`；`refreshDuelBar()` 生成状态条 DOM 并由 `syncDualLayout()` 把 `--duel-reserve` 写成状态条实际底边 + 8px，`style.css` 用 `calc(50% + var(--duel-reserve) / 2)` 让舞台精确下移；`showDuelResult(data)` / `duelAgain()` 控制结算面板；`body.dual-mode` 下隐藏 `CHEAT` 徽标与 `run-tag`、关闭秘籍序列与单人存档写入。设置页由 `openSettings(returnTo)` / `closeSettings()` 管理，`refreshSpeedUI / refreshSoundUI / refreshFullUI` 同步速度、音效与全屏按钮状态。
+- **配色约定**：P1 小偷白色（`S.runner`）、P2 小偷整身绿色（`S.runner2` 调色板 `{ B: blue, w/W/O/R: green }`，`C.green = '#2ee65a'`）、AI 警察橙色、被 P2 操控的警察用 `S.copRed`；HUD 里 P1 数字白、P2 标签与数字绿（`#7df29a`）、时间橙、P2 状态条与结算 `win-p2` 同为绿色；`S.glyph` 增加 `green` 套字形；警察模式无敌期小偷闪烁。
+
 ### 主循环与输入
 
 - `requestAnimationFrame` 驱动渲染，逻辑采用 60 Hz 固定步长累加器（每帧最多补 6 步，切后台回来不会“追帧”）。
@@ -173,10 +233,11 @@ tools/build_single.py 单文件离线版打包脚本（生成 lode-runner-apple2
 ## 测试
 
 ```bash
-node tests/engine.test.js
+node tests/engine.test.js   # 单人引擎回归，38 项
+node tests/modes.test.js    # 3.0 双人模式（调整版），42 项
 ```
 
-共 38 项，全部通过：
+`engine.test.js` 共 38 项，全部通过：
 
 - 关卡数据合法性（5 个包 434 关）、全部关卡收齐金块后顶两行都有可攀出的梯子 / 隐藏梯；
 - 经典第 1 关解析、地面移动与撞墙、平台边缘下落、爬梯到顶被挡、绳索抓取 / 移动 / 松手；
@@ -192,6 +253,12 @@ node tests/engine.test.js
 - **2.5 / 2.6 回归**：遍历 10 种主角状态 × 相邻两列 × 3 行 × 5 个水平偏移 × 3 个垂直偏移 × 3 个守卫偏移（共 2700 种组合），爬梯守卫一律不抓相邻列主角；下落实机模拟与守卫擦身而过并落地（`stop`）全程无死亡事件；守卫从梯子横迈半步追击（真实第 075 关 10 组守卫/主角行号）、主角从爬梯半路往外跳均全程不死；同一梯子列落到守卫身上、以及守卫彻底离梯且主角站稳后的相邻接触仍致命。
 - **2.6 宝箱必在头顶**：遍历 `goldTimer = -3 … 22` 共 26 种值，守卫带宝箱掉进陷阱后宝箱 **100%** 顶到 `(5,13)`、坑内无宝箱、`collected` 不提前增加；头顶也是洞口时合拢仍按已吃夹没（兼容 2.3）。
 
+`modes.test.js` 共 42 项，全部通过（3.0 双人模式调整版，不触碰 `engine.js`）：
+
+- **警察模式**：随机成为某名警察且只有被控警察标记为 `cop`、初始化 `lives === 3`；**取消打洞**：`copDig` 与 `COP_DIG_*` 常量均不存在，P2 跑动不会产生任何洞口；**所有警察可互相穿越**：`guardAt` 带 / 不带 `exclude` 都返回 `null`，AI 警察能直接走过静止的 P2 警察所在格、两名警察迎面相遇互相穿过（不再卡住）；`copSwitch` 循环切换并跳过被困 / 重生中的警察、受 1.2 秒冷却限制；`copSprint` 1 秒 ×1.5 加速与 9 秒冷却；被控警察移动速度约为小偷的 0.95 倍；**3 条命**：P2 红色警察抓到 → 只扣 1 条命并从上方随机位置重生（金块保留、守卫复位到 `guardStarts`、洞口复原、1.2 秒无敌、无敌期内警察碰不到），被合拢砖块夹住同样只扣 1 条命上方重生；固定 3 条命（忽略外部传入的 `lives`）；重生点落在上方随机位置（20 次出现多个落点、`state = 'fallR'`、自然落地结束）；3 条命全部耗尽才 → `over / cop / lives`；小偷收齐金块爬到顶行 → `over / thief / escape`；无守卫关卡自动补一名守卫。
+- **双小偷模式**：两名小偷随机出生在不同位置且不在重生层；**出生点可移动**：全部 434 关 × 4 组随机数，所有出生点均通过 `isMobileCell`（另有砖缝 / 死坑 / 普通地面的判定用例）；地面铺满宝箱（每关 ≥ 12，梯子 / 绳索补足到 48）；AI 追最近的小偷、同距追宝箱多者、不捡宝箱；被警察抓到 / 被合拢砖封住 → 掉落 1 个宝箱（`totalGold` 不变）、1 秒后从顶部平台重生（`cur[y+1][x]` 为 `#` 等实体，不悬空、不卡砖缝）、1.5 秒无敌、生命无限；**自杀重生**：`suicide(1|2)` 立刻在顶部随机可站立格重生（`duelRespawn { suicide: true }`）、不扣宝箱、1.5 秒无敌、2 秒冷却、冷却内无效、对局未开始先唤醒、死亡 / 结算后不可用、多次使用出现 3 种以上落点、不会与另一名小偷重叠；相撞时宝箱少的一方抢 1 个并互相弹开、硬直 0.28 秒（2 秒冷却，相等只弹开不抢），**硬直期间双方都不能移动也不能挖坑**，结束后恢复；P1 / P2 分别吃宝箱正确计入 `gold / score`；宝箱抢光 → `winner = 'p1' | 'p2' | 'draw'`、`reason = 'all'`；限时 90 秒到 → `reason = 'time'`；`summary()` 字段完整。
+- **隔离性**：`engine.js` 文件哈希不变（冻结单人，与 `versions/2.5/engine.js` 逐字节一致）；随机输入长跑 124 局（两种模式、每局 45 秒）无异常、无 NaN，双小偷对局抽样 87 局胜率 `{ p1: 34, p2: 49, draw: 4 }`、平均宝箱 8.3 : 9.8，无崩溃。
+
 另外在开发过程中用 Chrome 无头模式（CDP）做过端到端走查，覆盖：标题 → 说明 → 选关（切换关卡集 / 选关预览 / 开始）→ 移动拾金 → 挖坑 → 掉坑死亡 → 暂停 → 重开 → 返回标题；用一张临时替换的单金块关卡跑通了“收金 → 开梯 → 爬到顶行 → 过关横幅 → 下一关（分数与生命继承）”；把 REVENGE 临时缩成 1 关跑通了 ALL CLEAR → 再玩一次；以及 1366×768、1024×600、1920×1080、390×844（竖屏触屏）、844×390（横屏触屏）下的布局截图检查，控制台无报错。
 
 **2.2 专项 CDP 走查**（源码版与单文件版 `lode-runner-apple2.html` 各跑一遍，20 项断言全部通过、0 报错）：注入测试关验证实心砖带两侧黑格逐像素 0 溢出；标题右下角 `VER 2.2 · 制作人 云雾` 在 1366×768 / 1024×600 / 竖屏下可见；秘籍入口与徽标平常隐藏；序列进入 → 数字键切换 → `Esc` / `C` 关闭 → 再输序列退出 → `BABA` 兼容；`G` 吸金、`T` 瞬移过关；过关横幅完全展开帧放大确认为橙色 `CONGRATULATIONS`；返回标题自动复位秘籍状态。旧脚本 `cdp_v21 / cdp_v2 / cdp_e2e / cdp_single` 全部复跑 0 报错。
@@ -201,6 +268,50 @@ node tests/engine.test.js
 **2.4 专项 CDP 走查**（源码版、单文件版与 GitHub Pages 线上版）：标题显示 `VER 2.4 · 制作人 云雾`；注入洞口后 5.5 秒仍为 `open`、6.1 秒进入 `fill`、6.6 秒恢复为 `#`；页面中可直接点开「单机网页版直链」游玩，控制台 0 报错。
 
 **2.5 专项 CDP 走查**（源码版、单文件版与 GitHub Pages 线上版各一遍）：标题显示 `VER 2.5 · 制作人 云雾`；加载真实关卡 PROFESSIONAL #75（左右两侧长梯）并把守卫放到左梯上、主角放到梯子右侧下落，逐帧推进 3 秒并遍历主角 10 种状态与像素偏移，全程无 `die` 事件、画布正常，控制台 0 报错。补充 `cdp_v26.mjs`（源码版与单文件版）：复现守卫从梯子横迈半步仍贴梯时主角下落、以及主角从爬梯半路按方向键往外跳并下落，均全程不死；守卫彻底离梯且主角站稳时正常碰撞仍致命。`cdp_v26_gold.mjs`（源码版与单文件版各 4 项断言全过、0 报错）：26 种 `goldTimer` 下宝箱 100% 在守卫头顶、画布头顶格采样到橙/白金块像素、宝箱坐标不在坑内。
+
+**3.0 专项 CDP 走查**（源码版与单文件版各一遍，全部通过、控制台 0 报错）：
+
+- `cdp_v30.mjs`（旧界面流程，已被 `cdp_v31.mjs` 取代，仅作历史保留）：警察模式随机成为警察、状态条、`H` 切换、`空格` 冲刺、`U / O` 挖洞；`COP WIN` / `THIEF WIN`；双小偷 P1 白 / P2 红、相撞抢宝箱、被抓掉落并从上方重生；宝箱抢光结算 `P1 WIN`；再来一局、不写入单人进度。
+- `cdp_v30_layout.mjs` / `cdp_v30_panels.mjs`（旧界面布局与面板，历史保留）：6 种视口下双人状态条、舞台占比、提示不遮挡棋盘；暂停 / 结算面板排版。
+- **`cdp_v31.mjs`（3.0 调整版，`local` 源码版与 `single` 单文件版均 `ALL PASSED`、控制台 0 报错）**：
+  - 首页：仅三个入口（单人 / 警察模式 / 双小偷模式）+ 设置按钮，`VER 3.0 · 制作人 云雾` 在右下角，旧版「双人对战」入口与关卡包卡片已移除；`#soloDesc` 显示当前进度（续关 / 全部通关）。
+  - 设置页：标题「设置与说明」、速度选择器 5 档、音效开关、全屏按钮、键位表（含 `B / N / H / Space`）、警察模式规则（3 条命、**不能挖洞**，无「可以挖洞 / 每回合 3 次」旧描述）、双小偷规则（P2 绿色、可自由移动、自杀重生）、单人规则保留；页面内切速、音效开关、弹窗在视口内、`Esc` 关闭。
+  - 单人流程冻结验证：首页「单人模式」→ 选关页模式条 `SOLO` → 开局为原始 `E.Game`（无 `copSprint / suicide / queueDig2`、无 `mode`）、画布白色主角像素正常；暂停面板 `GUIDE` 进入设置再返回暂停；暂停内选关沿用 `solo` 模式与当前关；`Esc` 返回、继续游戏、暂停面板「返回首页」；选关页返回首页不会开局。
+  - 警察模式：首页入口 → 选关页模式条 `COP MODE`、按钮文案「开始第 N 关 · 警察模式」；开局 `lives === 3`、状态条显示 `生命 3/3` 且无「挖洞」字样、按 `U / O` 不产生任何洞口；两名警察互穿的两个场景（AI 走过静止 P2 警察所在格并继续前进、两名警察迎面互相穿过）；AI 抓到小偷 → 扣 1 条命、从上方随机位置重生、1.2 秒无敌、守卫复位到出生点、金块保留；无敌期内警察碰不到；红色警察抓到同样只扣 1 条命；3 条命全部耗尽 → 结算 `COP WIN`、剩余生命 `000`、文案「小偷的 3 条命全部耗尽，警察获胜！」；「再来一局」恢复 3 条命。
+  - 双小偷模式：选关页模式条 `GOLD DUEL`；开局两名小偷位置不同；状态条 P2 绿色（计算色 `rgb(125, 242, 154)`）、`卡住时 P1 [B] P2 [N]` 两个「重生」按钮可点击（`pointer-events: auto`）、P1 白 / P2 绿且无红色像素；按 `B` 立刻原地重生、不扣宝箱、带无敌、按钮进入冷却禁用并显示 `重生 x.xs`、气泡「P1 原地重生」、冷却内再按无效；按 `N` 重生 P2；死亡动画中不可重生；冷却结束后点按钮同样生效；P2 的 `U / O` 挖坑正常（`owner = 2`）；暂停 → 选关沿用 `duel` 模式；返回首页。
+  - 双人模式不写入单人进度、不触发秘籍。
+- **`cdp_v31_layout.mjs`（6 视口 × 首页 / 设置页 / 选关页（警察 + 双小偷）/ 双人局）**：1366×768、1024×700、900×600、720×540、844×390 横屏触屏、390×844 竖屏触屏，断言首页三个入口与设置按钮都在视口内且不溢出、右下角署名不与菜单重叠；设置页弹窗在视口内且快捷选项 / 完成按钮可见；**选关页模式条与「开始」按钮都在视口内、开始按钮完整落在弹窗内、弹窗与 overlay 都没有内部滚动 / 滚动条**；双人局状态条在舞台上方、不与工具栏重叠、舞台完整在视口内且占比达标、开局提示不遮挡棋盘、状态条内容（生命 3/3 无挖洞 / P2 绿色 + 重生按钮）正确；全部通过并逐视口截图。
+- 旧回归全部复跑通过：`cdp_v22_v30` / `cdp_v22_single_v30`、`cdp_v24_v30`、`cdp_v25_v30`、`cdp_v26_v30`、`cdp_v26_gold_v30`（源码 + 单文件）、`cdp_single`，控制台 0 报错、fails 0（证明单人模式与 2.5 一致、无回归）。
+- **`cdp_v32.mjs`（3.0 定版：版权声明 + 支持作者捐助页，`local` / `single` / `pages` / `pages-single` 全部 `ALL PASSED`、控制台 0 报错）**：
+  - 设置页：版权声明卡片（`© 2026 云雾`、保留所有权利 / All rights reserved、学生非商业作品、与原权利人无关联、禁止未授权商业使用、关卡来源与 Press Start 2P OFL 1.1、英文 Non-commercial / Unauthorized commercial）、支持作者卡片（学生 / 个人兴趣 / 捐助 / 更好的版本 + 英文）、捐助按钮可见，原四张规则卡片保留。
+  - 捐助页：标题「支持作者 / Donate」+ `SUPPORT THE DEVELOPER`，中英文介绍、支付宝（中国大陆 / MAINLAND CHINA）与 PayPal（海外用户 / OVERSEAS）两栏、推荐 PayPal 的中英文说明、自愿捐助 / 不解锁内容 / 不构成商业授权 / 未满 18 岁需家长同意的双语声明、GitHub 联系方式（`target=_blank` + `noopener`）；默认无收款码图片与 PayPal 链接时显示「收款码即将补充 / Alipay QR coming soon」「PayPal 通道即将开通 / coming soon」占位。
+  - 配置生效与安全回退：运行时写入合法收款码 data URI 与 `https://paypal.me/...` 后，图片正常显示、占位隐藏、说明变为「扫一扫」，PayPal 黄色按钮显示且 `href / target / rel` 正确；写入不存在的图片路径与 `javascript:` 链接时安全回退到占位、不渲染破图与危险链接。
+  - 导航：`Esc` 捐助页 → 设置页 → 首页；暂停 → 设置 → 捐助 →「返回设置」→ `Esc` 回到暂停面板 → 继续游戏；点遮罩背景从捐助页返回设置页；暂停面板「返回首页」。
+  - `cdp_v32.mjs local layout`：4 视口（1366×768、900×600、844×390 横屏触屏、390×844 竖屏触屏）× 首页 / 设置页底部卡片 / 捐助页，断言弹窗、关闭按钮、返回按钮都在视口内、正文区可滚动、宽屏两栏并排、窄屏上下排列；全部通过并逐视口截图。
+- **线上复验（GitHub Pages）**：`cdp_v32.mjs pages` / `pages-single`、`cdp_v31.mjs pages` / `pages-single` 全部通过、控制台 0 报错；`curl` 校验主站与单文件直链均为 3.0 定版（`VER 3.0`、含 `modes.js` 与 `ovDonate`）。
+
+---
+
+## 版权声明与使用限制
+
+完整中英文声明见 [`LICENSE`](LICENSE)，游戏内「设置与说明 → 版权声明」同步展示。要点：
+
+- **非商业学习作品**：本项目是作者（云雾）作为一名学生出于个人兴趣独立开发的非商业练习作品，仅供学习、交流与非商业娱乐使用；与《淘金者 / Lode Runner》原权利人无关联，也未获其授权或背书。
+- **禁止未授权商业使用**：未经作者事先书面授权，任何个人或组织不得将本项目的全部或任何部分（源代码、界面、美术、音效、文字、关卡数据及衍生版本）用于任何商业开发与应用——包括销售、付费下载 / 付费墙、应用内购买、广告变现、商业课程 / 培训、商业直播、嵌入商业产品或付费托管代运营，以及移除署名后再次发布。
+- **允许**：个人学习研究、免费游玩、分享本仓库或在线链接、注明作者与出处并保留声明的非商业转载 / 介绍。
+- **关卡与第三方内容**：关卡数据来源于原版《Lode Runner》及爱好者作品（如 Simon Hung 整理的 LodeRunner TotalRecall 等），权利归原作者与各制作者所有；字体 Press Start 2P 采用 SIL OFL 1.1。
+- **捐助 ≠ 商业授权**：捐助是自愿赠与，不授予任何商业许可，也不构成服务承诺。
+
+---
+
+## 支持作者 / 捐助（中英文双语）
+
+作者是一名学生，出于个人兴趣做了这个小游戏；捐助完全自愿，不影响任何游戏功能，也不解锁任何内容。捐助页位于「设置与说明 → 支持作者 · 捐助 / Donate」（`#ovDonate`），中英文对照：
+
+- **中国大陆用户：支付宝收款码**——把收款码截图保存为 `assets/alipay-qr.png`（也支持 `.jpg / .jpeg / .webp`）即可；站点直接引用该文件，单文件版运行 `python tools/build_single.py` 时会自动内联为 data URI。未放图片时页面显示「收款码即将补充 / Alipay QR coming soon」占位，不会出现破图。
+- **海外用户：推荐 PayPal**——在 `donate.js` 的 `paypal` 填入 `https://paypal.me/你的用户名` 即可显示黄色「通过 PayPal 捐助」按钮。**为什么选 PayPal**：它是中国大陆个人接收海外小额捐助最方便的渠道（支持 Visa / Mastercard 与 PayPal 余额，到账后可提现到国内银行卡，个人身份即可开通）；而 GitHub Sponsors、Buy Me a Coffee 等依赖 Stripe 的渠道不对中国大陆个人开放，Patreon 的提现与账户门槛也更高。未配置时显示「PayPal 通道即将开通」占位。
+- 可选：`donate.js` 还预留了 `kofi` 字段（Ko-fi 页面链接，提现同样走 PayPal），需要时可自行接入。
+- 配置集中在 [`donate.js`](donate.js)（`alipayQr / paypal / kofi`）；`main.js` 会校验链接必须是 `https://`、图片必须是 `assets/...` 或图片 data URI，非法配置自动回退占位。
 
 ---
 
@@ -215,7 +326,8 @@ node tests/engine.test.js
 
 ### 使用与分发说明
 
-本项目是**非商业的致敬 / 学习作品**：
+本项目是**非商业的致敬 / 学习作品**，完整条款见 [`LICENSE`](LICENSE)：
 
-- 关卡布局、关卡集名称与相关商标归原作者及整理者所有；`Lode-Runner-Roku` 的 README 明确其代码“不得用于商业用途或出售”，`loderunner-ng` 的代码为 GPL-3.0-or-later。本项目未复制上述项目的源代码或贴图文件，但规则与守卫 AI 系参考其实现重写；如需公开分发或商用，请先自行核对上游许可（建议按 GPL-3.0-or-later 兼容方式处理，并取得关卡数据相关权利人的许可）。
-- 本项目的像素精灵、界面、音效合成与引擎代码均为本项目自行编写。
+- **未经作者书面授权，不得将本项目的全部或部分内容用于任何商业开发与应用**；个人学习、免费游玩、分享在线链接、注明作者与出处并保留声明的非商业转载均被允许。
+- 关卡布局、关卡集名称与相关商标归原作者及整理者所有；`Lode-Runner-Roku` 的 README 明确其代码“不得用于商业用途或出售”，`loderunner-ng` 的代码为 GPL-3.0-or-later。本项目未复制上述项目的源代码或贴图文件，但规则与守卫 AI 系参考其实现重写；如需公开分发或商用，请先自行核对上游许可并取得关卡数据相关权利人的许可。
+- 本项目的像素精灵、界面、音效合成与引擎代码均为本项目自行编写（© 2026 云雾）。

@@ -44,6 +44,10 @@
     <!-- 首次进入的操作提示 -->
     <div id="hint" class="hint hidden" role="status"></div>
 
+    <!-- 3.0 双人对战状态条（仅双人模式显示）与事件提示气泡 -->
+    <div id="duelBar" class="duel-bar hidden" aria-hidden="true"></div>
+    <div id="duelToast" class="duel-toast hidden" role="status"></div>
+
     <!-- 触屏虚拟按键 -->
     <div id="touch" class="touch hidden" aria-hidden="true">
       <div class="dpad">
@@ -58,10 +62,10 @@
       </div>
     </div>
 
-    <!-- 标题页 -->
-    <section id="ovTitle" class="overlay title-overlay" aria-label="标题页">
-      <div class="title-wrap">
-        <div class="title-top pixel">
+    <!-- 首页（3.0 改版）：简洁大方，只放单人入口、双人两个入口与设置；选关在下一页 -->
+    <section id="ovTitle" class="overlay title-overlay home-overlay" aria-label="首页">
+      <div class="home-wrap">
+        <div class="home-kicker pixel">
           <span>APPLE II · 1983</span>
           <span class="accent">SINGLE SCREEN / NO SCROLL</span>
         </div>
@@ -75,50 +79,58 @@
           <span class="subtitle-en pixel">A SINGLE-SCREEN TRIBUTE</span>
         </div>
 
-        <p class="lead">434 张来自原版与同人关卡集的经典地图。在同一屏内跑、爬、挖坑、诱捕守卫；收齐金块，再爬到顶行逃出生天。没有卷轴，没有隐藏页面，只有 28 × 16 格。</p>
+        <p class="lead">收齐金块，躲开守卫，爬上顶行逃出生天。</p>
 
-        <div class="pack-head">
-          <span class="pixel"><b>01</b> 选择关卡集 / SELECT LEVEL SET</span>
-          <span class="pack-head-note">全部来自既有作品，未使用程序生成</span>
-        </div>
-        <div id="packGrid" class="pack-grid" role="radiogroup" aria-label="关卡集"></div>
-        <p id="packDesc" class="pack-desc"></p>
+        <nav class="home-menu" aria-label="主菜单">
+          <button type="button" id="btnStart" class="home-btn home-solo">
+            <span class="home-btn-main"><span class="pixel">SOLO</span><span class="home-btn-zh">单人模式</span></span>
+            <span class="home-btn-sub" id="soloDesc">434 关 · 经典关卡集</span>
+          </button>
 
-        <div class="title-actions">
-          <button type="button" id="btnStart" class="btn btn-primary">
-            <span class="pixel">START</span><span id="startLabel">开始游戏</span>
+          <div class="home-duo">
+            <button type="button" id="btnCopMode" class="home-btn home-cop">
+              <span class="home-btn-main"><span class="pixel">COP MODE</span><span class="home-btn-zh">警察模式</span></span>
+              <span class="home-btn-sub">P1 小偷 vs P2 警察 · 双人同屏</span>
+            </button>
+            <button type="button" id="btnDuelMode" class="home-btn home-gold">
+              <span class="home-btn-main"><span class="pixel">GOLD DUEL</span><span class="home-btn-zh">双小偷模式</span></span>
+              <span class="home-btn-sub">P1 白色 vs P2 绿色 · 抢宝箱</span>
+            </button>
+          </div>
+
+          <button type="button" id="btnSettings" class="home-btn home-set">
+            <span class="home-btn-main"><span class="pixel">SETTINGS</span><span class="home-btn-zh">设置与说明</span></span>
+            <span class="home-btn-sub">键位 · 速度 · 音效 · 规则</span>
           </button>
-          <button type="button" id="btnChoose" class="btn btn-secondary">
-            <span class="pixel">LEVELS</span><span>选择关卡</span>
-          </button>
-          <button type="button" id="btnHelp" class="btn btn-secondary">
-            <span class="pixel">HOW TO</span><span>操作说明</span>
-          </button>
-        </div>
+        </nav>
 
         <div class="title-foot">
           <span>致敬 Doug Smith 1983 年的原作 · 关卡数据来自 Simon Hung 整理的 Apple II 原版与同人关卡集</span>
-          <span class="title-keys pixel">Z / X 挖坑 · P 暂停 · R 重开 · F 全屏 · M 音效</span>
         </div>
       </div>
-      <!-- 标题画面右下角：版本号与制作人（2.5） -->
+      <!-- 首页右下角：版本号与制作人 -->
       <div class="title-credit">
-        <span class="pixel">VER 2.5</span>
+        <span class="pixel">VER 3.0</span>
         <span class="credit-dot" aria-hidden="true">·</span>
         <span>制作人 <b>云雾</b></span>
       </div>
     </section>
 
-    <!-- 选择关卡 -->
+    <!-- 第二页：选择关卡（从首页的单人 / 双人入口或游戏内进入） -->
     <section id="ovLevels" class="overlay hidden" aria-label="选择关卡">
       <div class="modal modal-wide">
         <header class="modal-head">
           <div>
-            <div class="modal-kicker pixel">SELECT LEVEL</div>
-            <h2>选择关卡</h2>
+            <div class="modal-kicker pixel" id="levelKicker">SELECT LEVEL · SOLO</div>
+            <h2 id="levelTitle">选择关卡</h2>
           </div>
-          <button type="button" class="close-btn" data-close="levels" title="关闭 (Esc)" aria-label="关闭">×</button>
+          <button type="button" class="close-btn" data-close="levels" title="返回 (Esc)" aria-label="返回">×</button>
         </header>
+        <div id="levelModeBar" class="level-mode-bar" data-mode="solo">
+          <span class="lmb-tag pixel" id="levelModeTag">SOLO</span>
+          <span class="lmb-name" id="levelModeName">单人模式</span>
+          <span class="lmb-hint" id="levelModeHint">选择关卡后开始 · 进度自动保存</span>
+        </div>
         <div id="levelTabs" class="tabs" role="tablist" aria-label="关卡集"></div>
         <div class="level-body">
           <div class="level-grid-wrap" id="levelGridWrap">
@@ -141,42 +153,120 @@
       </div>
     </section>
 
-    <!-- 操作说明 -->
-    <section id="ovHelp" class="overlay hidden" aria-label="操作说明">
-      <div class="modal modal-help">
+    <!-- 设置与说明（3.0）：运行选项 + 键位 + 单人 / 警察模式 / 双小偷模式的规则细节 -->
+    <section id="ovSettings" class="overlay hidden" aria-label="设置与说明">
+      <div class="modal modal-settings">
         <header class="modal-head">
           <div>
-            <div class="modal-kicker pixel">HOW TO PLAY</div>
-            <h2>操作说明</h2>
+            <div class="modal-kicker pixel">SETTINGS &amp; GUIDE</div>
+            <h2>设置与说明</h2>
           </div>
-          <button type="button" class="close-btn" data-close="help" title="关闭 (Esc)" aria-label="关闭">×</button>
+          <button type="button" class="close-btn" data-close="settings" title="关闭 (Esc)" aria-label="关闭">×</button>
         </header>
-        <div class="help-grid">
-          <div class="help-card">
-            <h3 class="pixel">CONTROLS</h3>
-            <div class="kbd-row"><span>移动 / 爬梯 / 爬绳</span><span><kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd> 或 <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span></div>
-            <div class="kbd-row"><span>向左 / 向右挖坑</span><span><kbd>Z</kbd> 左挖 <kbd>X</kbd> 右挖</span></div>
-            <div class="kbd-row"><span>暂停 / 继续</span><kbd>P</kbd> / <kbd>ESC</kbd></div>
-            <div class="kbd-row"><span>重开本关</span><kbd>R</kbd></div>
-            <div class="kbd-row"><span>选择关卡</span><kbd>L</kbd></div>
-            <div class="kbd-row"><span>音效 / 全屏</span><span><kbd>M</kbd> <kbd>F</kbd></span></div>
-            <div class="kbd-row"><span>降低 / 提高运行速度</span><span><kbd>[</kbd> <kbd>]</kbd>（或 <kbd>-</kbd> <kbd>=</kbd>）</span></div>
-            <p class="help-note">触屏设备会自动显示方向键与 Z / X 挖坑按钮。</p>
+
+        <div class="settings-body">
+          <div class="settings-card settings-quick">
+            <h3 class="pixel">OPTIONS · 显示与声音</h3>
+            <div class="settings-opt-row">
+              <span class="opt-label">运行速度<small>原版 NORMAL = 1X</small></span>
+              <div class="speed-picker" role="group" aria-label="运行速度">
+                <button type="button" class="speed-opt" data-speed="0" aria-pressed="false">0.61X<small>极慢</small></button>
+                <button type="button" class="speed-opt" data-speed="1" aria-pressed="false">0.78X<small>慢速</small></button>
+                <button type="button" class="speed-opt" data-speed="2" aria-pressed="true">1X<small>原版</small></button>
+                <button type="button" class="speed-opt" data-speed="3" aria-pressed="false">1.26X<small>快速</small></button>
+                <button type="button" class="speed-opt" data-speed="4" aria-pressed="false">1.52X<small>极快</small></button>
+              </div>
+            </div>
+            <div class="settings-opt-row">
+              <span class="opt-label">音效与全屏<small>游戏中按 M / F 也可切换</small></span>
+              <div class="opt-btns">
+                <button type="button" id="setSound" class="opt-btn" aria-pressed="true">音效 开</button>
+                <button type="button" id="setFull" class="opt-btn" aria-pressed="false">全屏显示</button>
+              </div>
+            </div>
           </div>
-          <div class="help-card">
-            <h3 class="pixel">RULES</h3>
-            <ul>
-              <li><b>目标：</b>收集关卡中全部金块（<span class="inline-gold">$</span>）。收齐后，隐藏梯会从顶行显现，爬到最顶行即可过关。</li>
-              <li><b>挖坑：</b>站在砖块上方，且侧下方是砖、侧上方是空位时，按 <kbd>Z</kbd> / <kbd>X</kbd> 可以挖出一个临时坑洞。几秒后砖块会重新合拢。</li>
-              <li><b>守卫：</b>守卫会追你，也会捡起金块。把他们引进坑里，等砖块合拢就能把他们埋掉；被埋的守卫会在一秒后从上方重生。</li>
-              <li><b>小心：</b>自己掉进坑里、被合拢的砖块封住，或碰到守卫，都会损失一条命。初始 5 条命。</li>
-              <li><b>假砖：</b>有些砖块看起来是真的，但从上方踩上去会直接穿过；不能从侧面走进去。</li>
-              <li><b>计分：</b>金块 +250 · 困住守卫 +75 · 埋掉守卫 +75 · 过关 +1500。</li>
-            </ul>
+
+          <div class="settings-grid">
+            <div class="settings-card">
+              <h3 class="pixel">CONTROLS · 键位</h3>
+              <div class="kbd-row"><span>P1 移动 / 爬梯 / 爬绳</span><span><kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd> 或 <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span></div>
+              <div class="kbd-row"><span>P1 向左 / 向右挖坑</span><span><kbd>Z</kbd> 左挖 <kbd>X</kbd> 右挖</span></div>
+              <div class="kbd-row"><span>P2 移动（双人模式）</span><span><kbd>I</kbd> <kbd>J</kbd> <kbd>K</kbd> <kbd>L</kbd></span></div>
+              <div class="kbd-row"><span>P2 向左 / 向右挖坑（双小偷模式）</span><span><kbd>U</kbd> 左挖 <kbd>O</kbd> 右挖</span></div>
+              <div class="kbd-row"><span>P2 切换警察 / 冲刺（警察模式）</span><span><kbd>H</kbd> 切换 · <kbd>Space</kbd> 冲刺</span></div>
+              <div class="kbd-row"><span>卡住时原地重生（双小偷模式）</span><span>P1 <kbd>B</kbd> · P2 <kbd>N</kbd>，或点顶部「重生」按钮</span></div>
+              <div class="kbd-row"><span>暂停 / 继续</span><kbd>P</kbd> / <kbd>Esc</kbd></div>
+              <div class="kbd-row"><span>重开本关 / 选择关卡</span><span><kbd>R</kbd> / <kbd>L</kbd>（双小偷模式 P2 的 <kbd>L</kbd> 是向右，暂停用 <kbd>P</kbd>）</span></div>
+              <div class="kbd-row"><span>音效 / 全屏 / 调速</span><span><kbd>M</kbd> <kbd>F</kbd> <kbd>[</kbd> <kbd>]</kbd></span></div>
+              <p class="help-note">触屏设备会自动显示方向键与 Z / X 挖坑按钮；双人模式为同一键盘双人同屏。</p>
+            </div>
+
+            <div class="settings-card">
+              <h3 class="pixel">SOLO · 单人模式</h3>
+              <ul>
+                <li><b>目标：</b>收集关卡中全部金块（<span class="inline-gold">$</span>）。收齐后，隐藏梯会从顶行显现，爬到最顶行即可过关。</li>
+                <li><b>挖坑：</b>站在砖块上方，且侧下方是砖、侧上方是空位时，按 <kbd>Z</kbd> / <kbd>X</kbd> 可以挖出一个临时坑洞。几秒后砖块会重新合拢。</li>
+                <li><b>守卫：</b>守卫会追你，也会捡起金块。把他们引进坑里，等砖块合拢就能把他们埋掉；被埋的守卫会在一秒后从上方重生。</li>
+                <li><b>小心：</b>自己掉进坑里、被合拢的砖块封住，或碰到守卫，都会损失一条命。初始 5 条命。</li>
+                <li><b>假砖：</b>有些砖块看起来是真的，但从上方踩上去会直接穿过；不能从侧面走进去。</li>
+                <li><b>计分：</b>金块 +250 · 困住守卫 +75 · 埋掉守卫 +75 · 过关 +1500。</li>
+                <li><b>进度：</b>过关自动存档，下次从首页「单人模式」继续；单人规则与 2.5 版完全一致。</li>
+              </ul>
+            </div>
+
+            <div class="settings-card settings-cop">
+              <h3 class="pixel">COP MODE · 警察模式</h3>
+              <ul>
+                <li><b>P1 小偷：</b>和单人模式一样，收齐全部金块后爬到顶行逃脱即获胜；拥有 <b>3 条命</b>。</li>
+                <li><b>P2 警察：</b>开局随机操控地图上的一名警察（显示为<b class="hl-red">红色</b>），用 <kbd>I</kbd><kbd>J</kbd><kbd>K</kbd><kbd>L</kbd> 自由移动；按 <kbd>H</kbd> 随时切换到下一名警察（被切换到的变红，冷却 1.2 秒）。</li>
+                <li><b>互不阻挡：</b>所有警察之间可以互相穿过，不会互相碰撞或卡住。</li>
+                <li><b>技能：</b><kbd>Space</kbd> 冲刺 1 秒（速度 ×1.5，冷却 9 秒）。警察<b>不能</b>挖洞。</li>
+                <li><b>生命与重生：</b>被任意警察（红色或 AI）抓到、或被合拢的砖块夹住，都会扣 1 条命；只要还有命，就从关卡<b>上方的随机位置</b>生成并跳下，重生后 1.2 秒无敌闪烁。金块进度保留，洞复原，警察回到出生点。</li>
+                <li><b>胜负：</b>3 条命全部耗尽 → 警察胜；小偷收齐金块并逃脱 → 小偷胜。</li>
+              </ul>
+            </div>
+
+            <div class="settings-card settings-duel">
+              <h3 class="pixel">GOLD DUEL · 双小偷模式</h3>
+              <ul>
+                <li><b>开局：</b>两名小偷随机出生在<b>可自由移动</b>的位置（P1 <b class="hl-white">白色</b>、P2 <b class="hl-green">绿色</b>，橙色是 AI 警察），地面铺满宝箱，限时 90 秒。</li>
+                <li><b>抢宝箱：</b>吃到的宝箱计入各自口袋；<b>两人相撞</b>时，宝箱少的一方从多的一方抢走 1 个并互相弹开（2 秒冷却；数量相同只弹开）。</li>
+                <li><b>被抓：</b>被警察抓到或掉进洞里砖块合拢会掉落 1 个宝箱回到场地，1 秒后从上方重生并获得 1.5 秒无敌；生命无限。</li>
+                <li><b>卡住自救：</b>被卡在无法移动的位置时，P1 按 <kbd>B</kbd>、P2 按 <kbd>N</kbd>（或点顶部状态条的「重生」按钮）即可立刻在随机可移动位置重生；不扣宝箱，冷却 2 秒。</li>
+                <li><b>警察：</b>沿用单人 AI 追击最近的小偷，同距时优先追宝箱领先者，不捡宝箱。</li>
+                <li><b>胜负：</b>宝箱抢完或时间到，宝箱多者获胜，相同为平局。P2 用 <kbd>U</kbd> / <kbd>O</kbd> 挖坑。</li>
+              </ul>
+            </div>
           </div>
+
+          <div class="settings-meta">
+            <div class="settings-card settings-copy">
+              <h3 class="pixel">COPYRIGHT · 版权声明</h3>
+              <p class="copy-owner">© 2026 云雾 · Lode Runner Apple II Tribute <span>保留所有权利 / All rights reserved</span></p>
+              <ul>
+                <li><b>非商业学习作品：</b>本项目是作者作为学生出于个人兴趣开发的非商业练习作品，与《淘金者 / Lode Runner》原权利人无关联，也未获其授权或背书。</li>
+                <li><b>禁止未授权商业使用：</b>未经作者书面授权，不得将本项目的全部或部分内容用于任何商业开发与应用（销售、付费下载、广告或内购变现、商业课程、嵌入商业产品等）。欢迎个人学习、免费游玩与非商业分享。</li>
+                <li><b>关卡与字体：</b>关卡数据来源于原版及爱好者作品，相关权利归原作者所有；字体 Press Start 2P 采用 SIL OFL 1.1 许可。</li>
+              </ul>
+              <p class="copy-en">Non-commercial use only. Unauthorized commercial development or use of this project, in whole or in part, is prohibited. Full notice: <b>LICENSE</b>.</p>
+            </div>
+
+            <div class="settings-card settings-support">
+              <h3 class="pixel">SUPPORT · 支持作者</h3>
+              <p class="support-zh">我是一名学生，出于个人兴趣做了这个小游戏。如果它给你带来了快乐，欢迎请我喝杯咖啡，让我能继续做下去、开发更好的版本。</p>
+              <p class="support-en">I'm a student building this game out of personal interest. If you enjoy it, consider buying me a coffee so I can keep going and ship better versions.</p>
+              <button type="button" id="btnOpenDonate" class="btn btn-secondary btn-block support-btn">
+                <span class="pixel">SUPPORT</span><span>支持作者 · 捐助 / Donate</span>
+              </button>
+              <p class="support-note">捐助完全自愿，不影响游戏功能，也不代表获得商业授权。</p>
+            </div>
+          </div>
+
+          <p class="settings-foot">双人模式同样支持 <kbd>P</kbd> 暂停、<kbd>R</kbd> 重开、<kbd>L</kbd> 选关（双小偷模式中 P2 的 <kbd>L</kbd> 是向右移动，暂停请用 <kbd>P</kbd> 或 <kbd>Esc</kbd>）；不启用秘籍，也不写入单人进度。<br />秘籍（仅单人模式）：在游戏中输入 <kbd>↑</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd><kbd>←</kbd><kbd>→</kbd> <kbd>B</kbd> <kbd>A</kbd> 开启。</p>
         </div>
+
         <div class="modal-actions">
-          <button type="button" class="btn btn-secondary" data-close="help"><span class="pixel">CLOSE</span><span>知道了</span></button>
+          <button type="button" class="btn btn-primary btn-block" data-close="settings"><span class="pixel">DONE</span><span>完成</span></button>
         </div>
       </div>
     </section>
@@ -190,9 +280,9 @@
           <p id="pauseInfo" class="pause-info">CLASSIC · LEVEL 001</p>
         </div>
         <div class="pause-stats">
-          <div><span>得分</span><b id="pauseScore">0000000</b></div>
-          <div><span>剩余生命</span><b id="pauseLives">005</b></div>
-          <div><span>金块</span><b id="pauseGold">0 / 0</b></div>
+          <div><span id="pauseLblA">得分</span><b id="pauseScore">0000000</b></div>
+          <div><span id="pauseLblB">剩余生命</span><b id="pauseLives">005</b></div>
+          <div><span id="pauseLblC">金块</span><b id="pauseGold">0 / 0</b></div>
         </div>
         <div class="speed-picker-wrap">
           <div class="speed-picker-label">运行速度 <small>原版 NORMAL = 1X</small></div>
@@ -208,11 +298,11 @@
           <button type="button" id="btnResume" class="btn btn-primary btn-block"><span class="pixel">RESUME</span><span>继续游戏</span></button>
           <div class="btn-row">
             <button type="button" id="btnPauseRestart" class="btn btn-secondary"><span class="pixel">RETRY</span><span>重开本关</span></button>
-            <button type="button" id="btnPauseHelp" class="btn btn-secondary"><span class="pixel">HELP</span><span>操作说明</span></button>
+            <button type="button" id="btnPauseHelp" class="btn btn-secondary"><span class="pixel">GUIDE</span><span>设置与说明</span></button>
           </div>
           <div class="btn-row">
             <button type="button" id="btnPauseLevels" class="btn btn-secondary"><span class="pixel">LEVELS</span><span>选择关卡</span></button>
-            <button type="button" id="btnPauseTitle" class="btn btn-secondary"><span class="pixel">MENU</span><span>返回标题</span></button>
+            <button type="button" id="btnPauseTitle" class="btn btn-secondary"><span class="pixel">HOME</span><span>返回首页</span></button>
           </div>
         </div>
       </div>
@@ -235,7 +325,7 @@
           <button type="button" id="btnRetry" class="btn btn-primary btn-block"><span class="pixel">RETRY</span><span>重试本关</span></button>
           <div class="btn-row">
             <button type="button" id="btnGameoverLevels" class="btn btn-secondary"><span class="pixel">LEVELS</span><span>选择关卡</span></button>
-            <button type="button" id="btnGameoverTitle" class="btn btn-secondary"><span class="pixel">MENU</span><span>返回标题</span></button>
+            <button type="button" id="btnGameoverTitle" class="btn btn-secondary"><span class="pixel">HOME</span><span>返回首页</span></button>
           </div>
         </div>
       </div>
@@ -258,8 +348,99 @@
           <button type="button" id="btnCompleteAgain" class="btn btn-primary btn-block"><span class="pixel">AGAIN</span><span>从第 1 关再玩一次</span></button>
           <div class="btn-row">
             <button type="button" id="btnCompleteLevels" class="btn btn-secondary"><span class="pixel">LEVELS</span><span>选择关卡</span></button>
-            <button type="button" id="btnCompleteTitle" class="btn btn-secondary"><span class="pixel">MENU</span><span>返回标题</span></button>
+            <button type="button" id="btnCompleteTitle" class="btn btn-secondary"><span class="pixel">HOME</span><span>返回首页</span></button>
           </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3.0 双人对局结算 -->
+    <section id="ovDuel" class="overlay hidden" aria-label="对局结算">
+      <div class="modal modal-small">
+        <div class="center-head">
+          <div class="modal-kicker pixel" id="duelKicker">ROUND OVER</div>
+          <h2 id="duelTitle" class="duel-title pixel">COP WIN</h2>
+          <p id="duelInfo" class="pause-info">POLICE · CLASSIC / LEVEL 001</p>
+        </div>
+        <div class="result-box">
+          <div><span id="duelLblA">金块进度</span><b id="duelValA" class="score-big">0 / 0</b></div>
+          <div><span id="duelLblB">剩余生命</span><b id="duelValB">0</b></div>
+        </div>
+        <p id="duelNote" class="result-note"></p>
+        <div class="modal-actions stack">
+          <button type="button" id="btnDuelAgain" class="btn btn-primary btn-block"><span class="pixel">AGAIN</span><span>再来一局</span></button>
+          <div class="btn-row">
+            <button type="button" id="btnDuelLevels" class="btn btn-secondary"><span class="pixel">LEVELS</span><span>换一关</span></button>
+            <button type="button" id="btnDuelTitle" class="btn btn-secondary"><span class="pixel">HOME</span><span>返回首页</span></button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 支持作者：捐助页（3.0 定版新增，中英文双语，由设置页「支持作者」进入） -->
+    <section id="ovDonate" class="overlay hidden" aria-label="支持作者">
+      <div class="modal modal-donate">
+        <header class="modal-head">
+          <div>
+            <div class="modal-kicker pixel">SUPPORT THE DEVELOPER</div>
+            <h2>支持作者 <small>Donate</small></h2>
+          </div>
+          <button type="button" class="close-btn" data-close="donate" title="返回设置 (Esc)" aria-label="返回设置">×</button>
+        </header>
+
+        <div class="donate-body">
+          <div class="donate-hero">
+            <p class="donate-zh">我是一名学生，利用课余时间出于个人兴趣开发了这个小游戏。你的每一份支持，都会让我有更多动力继续修 bug、加内容，把更好的版本做出来。</p>
+            <p class="donate-en">I'm a student who built this little game in my spare time out of personal interest. Every bit of support keeps me motivated to fix bugs, add content and ship better versions.</p>
+          </div>
+
+          <div class="donate-grid">
+            <div class="donate-card donate-alipay">
+              <div class="donate-card-head">
+                <span class="donate-name">支付宝 <small>ALIPAY</small></span>
+                <span class="donate-tag">中国大陆 / MAINLAND CHINA</span>
+              </div>
+              <div class="qr-box" id="qrBox">
+                <img id="alipayQr" alt="支付宝收款码" width="196" height="196" />
+                <div class="qr-empty" id="qrEmpty">
+                  <span class="qr-empty-mark" aria-hidden="true">支</span>
+                  <b>收款码即将补充</b>
+                  <small>Alipay QR coming soon</small>
+                </div>
+              </div>
+              <p class="donate-cap" id="alipayCap">打开支付宝「扫一扫」，捐助任意金额。</p>
+            </div>
+
+            <div class="donate-card donate-paypal">
+              <div class="donate-card-head">
+                <span class="donate-name">PayPal <small>INTERNATIONAL</small></span>
+                <span class="donate-tag">海外用户 / OVERSEAS</span>
+              </div>
+              <div class="paypal-box">
+                <a id="paypalBtn" class="paypal-btn hidden" href="#" target="_blank" rel="noopener noreferrer">
+                  <span class="paypal-mark" aria-hidden="true">P</span>
+                  <span class="paypal-txt"><b>通过 PayPal 捐助</b><small>Donate with PayPal</small></span>
+                </a>
+                <div id="paypalSoon" class="paypal-soon">
+                  <span class="paypal-mark muted" aria-hidden="true">P</span>
+                  <span class="paypal-txt"><b>PayPal 通道即将开通</b><small>PayPal donations coming soon</small></span>
+                </div>
+                <p class="donate-cap" id="paypalCap">支持 Visa / Mastercard 与 PayPal 余额，自动折算为人民币。</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="donate-why">
+            <b>为什么海外用户推荐 PayPal？ / Why PayPal for international supporters?</b>
+            <span>PayPal 是中国大陆个人接收海外小额捐助最方便的方式：支持全球主流银行卡，到账后可直接提现到国内银行卡；相比需要海外企业资质的 Stripe / GitHub Sponsors 等渠道，个人也能开通。 / PayPal is the simplest way for an individual in mainland China to receive small international donations: it accepts major cards worldwide and can be withdrawn to a local bank card — unlike Stripe-based services such as GitHub Sponsors, it is open to individuals.</span>
+          </div>
+
+          <p class="donate-note">捐助完全出于自愿，金额随意，不会解锁任何游戏内容；捐助不构成商业授权，也不提供任何对价服务。未满 18 周岁的朋友请先征得家长同意。<br /><span>Donations are completely voluntary, never unlock any content, and do not grant a commercial license. If you are under 18, please ask your parents first.</span></p>
+          <p class="donate-contact">联系作者 / Contact: <a href="https://github.com/yunwu999/lode-runner-apple2" target="_blank" rel="noopener noreferrer">GitHub @yunwu999/lode-runner-apple2</a></p>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-primary btn-block" data-close="donate"><span class="pixel">BACK</span><span>返回设置</span></button>
         </div>
       </div>
     </section>
@@ -322,8 +503,10 @@
 
   <script src="levels.js"></script>
   <script src="engine.js"></script>
+  <script src="modes.js"></script>
   <script src="render.js"></script>
   <script src="audio.js"></script>
+  <script src="donate.js"></script>
   <script src="main.js"></script>
 </body>
 </html>

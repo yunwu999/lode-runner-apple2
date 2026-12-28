@@ -1,0 +1,54 @@
+LODE RUNNER · APPLE II TRIBUTE（淘金者 · Apple II 单屏致敬版）
+Copyright © 2026 云雾 (Yunwu). All rights reserved.
+Repository: https://github.com/yunwu999/lode-runner-apple2
+
+====================================================================
+一、非商业使用声明 / Non-Commercial Use Notice
+====================================================================
+
+【中文】
+1. 本项目是作者（云雾）作为一名学生，出于个人兴趣独立开发的非商业学习与练习作品，仅供学习、交流与非商业娱乐使用。
+2. 未经作者事先书面授权，任何个人或组织不得将本项目的全部或任何部分（包括但不限于源代码、界面、美术、音效、文字、关卡数据及衍生版本）用于任何商业开发与应用，包括但不限于：
+   - 商业分发、销售、租赁、付费下载或任何形式的付费墙；
+   - 应用内购买、广告变现、流量分成、打赏带货等盈利行为；
+   - 商业课程、培训、出版物、商业直播或付费社群；
+   - 将本项目嵌入商业产品或服务，或以本项目为基础提供付费托管、代运营、定制开发；
+   - 移除、遮挡或篡改本声明与作者署名后再次发布。
+3. 允许的行为：个人学习与研究；在非商业前提下免费游玩、分享本仓库或在线链接；在注明作者与出处、且完整保留本声明的前提下进行非商业转载、介绍或评测。
+4. 捐助（打赏）是自愿的赠与，不代表购买任何商业授权，也不构成任何服务承诺或对价。如需商业合作或授权，请通过仓库 Issue 联系作者。
+
+【English】
+1. This project is a non-commercial study and practice work created by its author (Yunwu), a student, out of personal interest. It is provided for learning, exchange and non-commercial entertainment only.
+2. Without the author's prior written permission, no individual or organization may use this project, in whole or in part (including but not limited to source code, UI, artwork, sound effects, text, level data and derivative works), for any commercial development or application, including but not limited to:
+   - commercial distribution, sale, rental, paid download or any paywall;
+   - in-app purchases, advertising monetization, revenue sharing or paid promotion;
+   - commercial courses, training, publications, commercial livestreams or paid communities;
+   - embedding this project in commercial products or services, or offering paid hosting, operation or customization based on it;
+   - republishing after removing, obscuring or altering this notice or the author's attribution.
+3. Permitted uses: personal study and research; free non-commercial play and sharing of this repository or its online links; non-commercial reposting, introduction or review that credits the author and source and keeps this notice intact.
+4. Donations are voluntary gifts. They do not grant any commercial license and do not constitute any service commitment or consideration. For commercial cooperation or licensing, please contact the author via the repository Issues.
+
+====================================================================
+二、关卡与第三方内容 / Levels & Third-Party Content
+====================================================================
+
+1. 关卡数据来源于原版《Lode Runner》（© Tozai, Inc. / Broderbund）以及既有同人 / 爱好者关卡集（如 Simon Hung 整理的 LodeRunner TotalRecall 等），相关权利归原作者与各制作者所有。本项目仅用于学习交流，非商业用途；如权利人认为内容使用不当，请联系作者，作者将及时删除或调整。
+2. 字体 “Press Start 2P” 采用 SIL Open Font License 1.1，许可全文见 assets/fonts/OFL.txt。
+3. “Lode Runner / 淘金者” 名称及相关商标归其权利人所有。本项目与上述权利人无任何关联，亦未获得其授权或背书。
+
+1. Level data comes from the original Lode Runner (© Tozai, Inc. / Broderbund) and existing fan-made level collections (e.g. LodeRunner TotalRecall compiled by Simon Hung). All rights belong to their respective authors and creators. This project is for study and exchange only, not for commercial use. If any rights holder considers its use inappropriate, please contact the author and it will be removed or adjusted promptly.
+2. The “Press Start 2P” font is licensed under the SIL Open Font License 1.1 (see assets/fonts/OFL.txt).
+3. “Lode Runner” and its related marks belong to their respective owners. This project is not affiliated with, authorized or endorsed by them.
+
+====================================================================
+三、免责声明 / Disclaimer
+====================================================================
+
+【中文】本项目按“现状”提供，不附带任何明示或默示的担保。因使用或无法使用本项目而产生的任何直接或间接损失，由使用者自行承担。
+【English】This project is provided “as is”, without warranty of any kind, express or implied. The user assumes all risk and liability for any direct or indirect loss arising from the use of or inability to use this project.
+
+====================================================================
+四、联系 / Contact
+====================================================================
+
+GitHub: https://github.com/yunwu999/lode-runner-apple2

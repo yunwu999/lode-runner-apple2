@@ -195,6 +195,32 @@
           [659, 784, 988, 1319].forEach((f, i) => this._tone(f, i * 0.045, 0.05, 'square', 0.34));
           break;
 
+        /* ---- 3.0 双人对战音效 ---- */
+        case 'copSwitch':
+          // 切换警察：两声短促上滑提示
+          this._tone(660, 0, 0.05, 'square', 0.3);
+          this._tone(990, 0.06, 0.07, 'square', 0.32);
+          break;
+        case 'copSprint':
+          // 警察冲刺：快速上滑 + 轻微噪声
+          this._tone(320, 0, 0.24, 'square', 0.34, 980);
+          this._noise(0, 0.16, 0.1, 1400);
+          break;
+        case 'steal':
+          // 抢走宝箱：三连急促下行再回勾
+          this._tone(1175, 0, 0.04, 'square', 0.36);
+          this._tone(988, 0.045, 0.04, 'square', 0.36);
+          this._tone(784, 0.09, 0.06, 'square', 0.38, 1047);
+          break;
+        case 'copWin':
+          // 警察获胜：四连上行小号角
+          [392, 523, 659, 784].forEach((f, i) => this._tone(f, i * 0.08, i === 3 ? 0.22 : 0.08, 'square', 0.36));
+          break;
+        case 'duelWin':
+          // 双小偷对局结束：明亮的四连上行
+          [523, 659, 784, 1047].forEach((f, i) => this._tone(f, i * 0.085, i === 3 ? 0.24 : 0.085, 'square', 0.34));
+          break;
+
         /* ---- 原版游戏音效 ---- */
         case 'fall':
           this.startFall();

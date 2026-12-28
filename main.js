@@ -6,8 +6,10 @@
 
   const packs = window.LODE_PACKS || [];
   const E = window.LodeEngine;
+  const M = window.LodeModes;
   const R = window.LodeRender;
   const sound = new window.LodeAudio.Sound();
+  const DONATE = window.LODE_DONATE || {};
 
   const $ = (id) => document.getElementById(id);
   const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
@@ -19,6 +21,19 @@
 
   function getPack(id) {
     return packs.find((p) => p.id === id) || packs[0];
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* 3.0 双人模式辅助                                                     */
+  /* ------------------------------------------------------------------ */
+
+  function isDualGame(g) {
+    return !!(g && g.mode && g.mode !== 'solo');
+  }
+
+  function formatTime(sec) {
+    const t = Math.max(0, Math.ceil(sec || 0));
+    return pad2(Math.floor(t / 60)) + ':' + pad2(t % 60);
   }
 
   /* ------------------------------------------------------------------ */
@@ -93,15 +108,26 @@
   let levelStartLives = 5;
 
   let game = null;
+  let gameMode = 'solo'; // 3.0：'solo' 单人（冻结）| 'cop' 警察模式 | 'duel' 双小偷模式
+  let pendingDuelResult = null; // 双人对局结束后延迟弹出的结算数据
+  let duelToast = { text: '', kind: '', t: 0 };
+  let lastDuelBarHtml = '';
   let attractGame = null;
   let renderer = null;
   let levelPreviewCtx = null;
 
   let appScreen = 'title';
   let levelSelectReturn = 'title';
-  let helpReturn = 'title';
+  let levelSelectMode = 'solo'; // 选关页当前要开始的模式：'solo' | 'cop' | 'duel'
+  let settingsReturn = 'title';
   let levelSelectPack = packId;
   let selectedLevel = 0;
+
+  const MODE_LABEL = {
+    solo: ['SOLO', '单人模式'],
+    cop: ['COP MODE', '警察模式'],
+    duel: ['GOLD DUEL', '双小偷模式'],
+  };
 
   let banner = null;
   let hintTimer = 0;
@@ -121,8 +147,17 @@
     ArrowDown: 'down',
     KeyS: 'down',
   };
+  // 3.0 双人模式 2 号玩家键位：IJKL 移动（U / O 挖洞，H 切换警察，Space 冲刺）
+  const keyDirs2 = {
+    KeyI: 'up',
+    KeyJ: 'left',
+    KeyK: 'down',
+    KeyL: 'right',
+  };
   let keyDirStack = [];
+  let keyDirStack2 = [];
   let touchDirStack = [];
+  const DUEL_RESULT_DELAY = 0.45;
 
   /* ------------------------------------------------------------------ */
   /* 秘籍模式（2.2）：只在内存里保存，不写存档；刷新页面或回到标题即恢复平常   */
@@ -157,9 +192,9 @@
     sound.muted = !save.sound;
     refreshSoundUI();
     refreshSpeedUI();
+    refreshFullUI();
     refreshCheatUI();
 
-    buildPackCards();
     refreshTitle();
     bindUI();
     bindInput();
@@ -179,87 +214,44 @@
   }
 
   /* ------------------------------------------------------------------ */
-  /* 标题页                                                               */
+  /* 首页（3.0 改版：只放单人入口、双人两个入口与设置，选关在下一页）        */
   /* ------------------------------------------------------------------ */
-
-  function diffDots(n) {
-    let out = '';
-    for (let i = 1; i <= 5; i++) out += i <= n ? '●' : '<span class="off">●</span>';
-    return out;
-  }
-
-  function buildPackCards() {
-    const grid = $('packGrid');
-    grid.innerHTML = '';
-    packs.forEach((p, idx) => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'pack-card';
-      b.dataset.pack = p.id;
-      b.setAttribute('role', 'radio');
-      b.innerHTML =
-        `<span class="pack-no">${pad2(idx + 1)}</span>` +
-        `<span class="pack-done hidden"></span>` +
-        `<span class="pack-en">${p.name}</span>` +
-        `<span class="pack-zh">${p.zh}</span>` +
-        `<span class="pack-meta">` +
-        `<span class="pack-count">${p.count}<small>关</small></span>` +
-        `<span class="pack-diff" aria-label="难度 ${p.difficulty} / 5">${diffDots(p.difficulty)}</span>` +
-        `</span>`;
-      b.addEventListener('click', () => selectPack(p.id));
-      grid.appendChild(b);
-    });
-  }
 
   function refreshTitle() {
     pack = getPack(packId);
     const pr = getProgress(pack.id);
 
-    document.querySelectorAll('.pack-card').forEach((card) => {
-      const id = card.dataset.pack;
-      const p = getPack(id);
-      const prog = getProgress(id);
-      const selected = id === pack.id;
-      card.classList.toggle('selected', selected);
-      card.setAttribute('aria-checked', selected ? 'true' : 'false');
-      const dot = card.querySelector('.pack-done');
-      if (dot) dot.classList.toggle('hidden', prog.completed.length < p.count);
-    });
-
-    $('packDesc').innerHTML =
-      `${pack.desc} <b>${pack.source}</b> · 难度：${DIFF_CN[pack.difficulty]} · 已通关 ${pr.completed.length}/${pack.count}` +
-      (pr.bestRun ? ` · 最高分 ${pr.bestRun}` : '');
-
-    if (pr.completed.length >= pack.count) {
-      $('startLabel').textContent = '再玩一次 · 从第 1 关';
-    } else if (pr.lastLevel > 0 || pr.carryScore > 0 || pr.completed.length > 0) {
-      $('startLabel').textContent = `继续 · LEVEL ${pad3(pr.lastLevel + 1)}`;
-    } else {
-      $('startLabel').textContent = '开始游戏 · 从第 1 关';
+    // 单人入口副标题：显示当前关卡集与续关进度（简洁一行，不堆砌）
+    const soloDesc = $('soloDesc');
+    if (soloDesc) {
+      let txt = `${pack.count} 关 · ${pack.zh}`;
+      if (pr.completed.length >= pack.count) {
+        txt = `${pack.count} 关全部通关 · 可从第 1 关再玩`;
+      } else if (pr.completed.length > 0 || pr.lastLevel > 0) {
+        txt = `继续 · LEVEL ${pad3(pr.lastLevel + 1)} · 已通关 ${pr.completed.length}/${pack.count}`;
+      }
+      soloDesc.textContent = txt;
     }
+
+    const dualTip = `${pack.name} · 下一页可选择关卡`;
+    const btnCop = $('btnCopMode');
+    const btnDuel = $('btnDuelMode');
+    if (btnCop) btnCop.title = '警察模式：P1 小偷（3 条命） vs P2 警察 · ' + dualTip;
+    if (btnDuel) btnDuel.title = '双小偷模式：P1 白色 vs P2 绿色 · 抢宝箱 · ' + dualTip;
   }
 
-  function selectPack(id) {
-    if (packId !== id) {
-      packId = id;
-      pack = getPack(id);
-      save.lastPack = id;
-      persist();
-      sound.init();
-      sound.play('ui');
-    }
-    refreshTitle();
-  }
-
-  function startSelectedPack() {
-    const p = getPack(packId);
-    const pr = getProgress(p.id);
+  /** 首页 → 单人入口：进入第二页选择关卡，选好再开始（沿用单人续关进度）。 */
+  function startSoloMode() {
     sound.init();
-    if (pr.completed.length >= p.count) {
-      startGame(p.id, 0, { score: 0, lives: 5 });
-    } else {
-      startGame(p.id, pr.lastLevel, { score: pr.carryScore, lives: pr.carryLives });
-    }
+    sound.play('ui');
+    openLevelSelect('title', 'solo');
+  }
+
+  /** 首页 → 双人入口：进入第二页选择本局地图，再以对应模式开局（不写入单人进度）。 */
+  function startDualMode(mode) {
+    sound.init();
+    sound.play('ui');
+    openLevelSelect('title', mode === 'duel' ? 'duel' : 'cop');
   }
 
   /* ------------------------------------------------------------------ */
@@ -343,27 +335,62 @@
     $('previewStats').textContent = `金块 ${st.gold} · 守卫 ${st.guards} · 难度 ${DIFF_CN[lp.difficulty]}`;
     $('previewBest').textContent = best ? `本关最佳 +${best}` : '本关尚未通关';
     $('previewDesc').textContent = lp.desc;
-    $('playLevelLabel').textContent = `开始第 ${selectedLevel + 1} 关`;
+    $('playLevelLabel').textContent =
+      levelSelectMode === 'solo'
+        ? `开始第 ${selectedLevel + 1} 关`
+        : `开始第 ${selectedLevel + 1} 关 · ${(MODE_LABEL[levelSelectMode] || MODE_LABEL.solo)[1]}`;
     R.drawStaticBoard(levelPreviewCtx, rows, uiTime);
   }
 
+  /** 选关页顶部模式条：明确告诉玩家这一局将以哪种模式开始。 */
+  function renderLevelModeBar() {
+    const ml = MODE_LABEL[levelSelectMode] || MODE_LABEL.solo;
+    const kicker = $('levelKicker');
+    const title = $('levelTitle');
+    const bar = $('levelModeBar');
+    if (kicker) kicker.textContent = `SELECT LEVEL · ${ml[0]}`;
+    if (title) title.textContent = `选择关卡 · ${ml[1]}`;
+    if (bar) bar.dataset.mode = levelSelectMode;
+    if ($('levelModeTag')) $('levelModeTag').textContent = ml[0];
+    if ($('levelModeName')) $('levelModeName').textContent = ml[1];
+    if ($('levelModeHint')) {
+      $('levelModeHint').textContent =
+        levelSelectMode === 'solo'
+          ? '选好关卡后开始 · 进度自动保存'
+          : levelSelectMode === 'cop'
+            ? 'P1 小偷 3 条命逃脱 · P2 操控红色警察追捕'
+            : 'P1 白色 vs P2 绿色 · 同场抢宝箱 90 秒';
+    }
+  }
+
   function renderLevelSelect() {
+    renderLevelModeBar();
     renderLevelTabs();
     renderLevelGrid(true);
     renderLevelPreview();
   }
 
-  function openLevelSelect(returnTo) {
-    if (returnTo === 'game') {
+  function openLevelSelect(returnTo, mode) {
+    const ret = returnTo || 'title';
+    if (ret === 'game') {
       clearInputs();
       hideHint();
     }
-    levelSelectReturn = returnTo || 'title';
-    levelSelectPack = packId;
-    if (levelSelectReturn === 'title') {
-      const pr = getProgress(packId);
-      selectedLevel = clamp(pr.lastLevel || 0, 0, pack.count - 1);
+    levelSelectReturn = ret;
+    if (ret === 'title') {
+      // 从首页进入第二页：按入口决定模式；单人沿用上次进度所在关卡，双人从第 1 关开始选
+      levelSelectMode = mode === 'cop' || mode === 'duel' ? mode : 'solo';
+      levelSelectPack = packId;
+      if (levelSelectMode === 'solo') {
+        const pr = getProgress(packId);
+        selectedLevel = clamp(pr.lastLevel || 0, 0, pack.count - 1);
+      } else {
+        selectedLevel = 0;
+      }
     } else {
+      // 游戏内（暂停 / 结算 / 通关）打开选关：沿用当前对局模式与关卡
+      levelSelectMode = mode || (game && game.mode) || gameMode || 'solo';
+      levelSelectPack = packId;
       selectedLevel = clamp(levelIndex, 0, pack.count - 1);
     }
     renderLevelSelect();
@@ -387,6 +414,9 @@
     } else if (ret === 'complete') {
       setScreen('complete');
       showOverlay('complete');
+    } else if (ret === 'duel') {
+      setScreen('duel');
+      showOverlay('duel');
     } else {
       setScreen('game');
       showOverlay(null);
@@ -397,29 +427,123 @@
 
   function startLevelFromSelect() {
     sound.init();
-    startGame(levelSelectPack, selectedLevel, { score: 0, lives: 5 });
+    const mode = levelSelectMode || 'solo';
+    if (mode === 'solo') {
+      const lp = getPack(levelSelectPack);
+      const pr = getProgress(lp.id);
+      // 从首页进来且选中的正是上次进度所在关卡 → 接着上次的分数与生命继续（与旧版「继续游戏」一致）
+      const carry =
+        levelSelectReturn === 'title' &&
+        pr.completed.length < lp.count &&
+        selectedLevel === clamp(pr.lastLevel || 0, 0, lp.count - 1);
+      startGame(levelSelectPack, selectedLevel, carry ? { score: pr.carryScore, lives: pr.carryLives } : { score: 0, lives: 5 });
+    } else {
+      startGame(levelSelectPack, selectedLevel, { mode });
+    }
   }
 
   /* ------------------------------------------------------------------ */
-  /* 帮助                                                                 */
+  /* 设置与说明                                                           */
   /* ------------------------------------------------------------------ */
 
-  function openHelp(returnTo) {
-    helpReturn = returnTo || 'title';
-    setScreen('help');
-    showOverlay('help');
+  function openSettings(returnTo) {
+    settingsReturn = returnTo || 'title';
+    setScreen('settings');
+    showOverlay('settings');
+    refreshSpeedUI();
+    refreshSoundUI();
+    refreshFullUI();
     sound.init();
     sound.play('ui');
   }
 
-  function closeHelp() {
+  function closeSettings() {
     sound.play('ui');
-    if (helpReturn === 'pause') {
+    if (settingsReturn === 'pause') {
       setScreen('pause');
       showOverlay('pause');
+    } else if (settingsReturn === 'game') {
+      setScreen('game');
+      showOverlay(null);
+      accumulator = 0;
+      lastFrame = performance.now();
     } else {
       showTitle();
     }
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* 支持作者（捐助页，3.0 定版；配置见 donate.js）                          */
+  /* ------------------------------------------------------------------ */
+
+  function safeHttpUrl(u) {
+    const s = String(u || '').trim();
+    return /^https:\/\/[^\s]+$/i.test(s) ? s : '';
+  }
+
+  function safeImageSrc(u) {
+    const s = String(u || '').trim();
+    if (!s) return '';
+    if (/^data:image\/(png|jpe?g|webp|gif);base64,[a-z0-9+/=]+$/i.test(s)) return s;
+    if (/^assets\/[a-z0-9._/-]+$/i.test(s) && s.indexOf('..') < 0) return s;
+    return '';
+  }
+
+  function renderDonate() {
+    // 支付宝收款码：有图就显示；未配置或加载失败则显示「即将补充」占位
+    const box = $('qrBox');
+    const img = $('alipayQr');
+    const cap = $('alipayCap');
+    const src = safeImageSrc(DONATE.alipayQr);
+    const emptyText = '作者尚未上传收款码，请稍后再来看看，或通过 GitHub 联系。';
+    const showEmpty = () => {
+      box.classList.remove('has-qr');
+      img.removeAttribute('src');
+      cap.textContent = emptyText;
+    };
+    img.onload = () => {
+      box.classList.add('has-qr');
+      cap.textContent = '打开支付宝「扫一扫」，捐助任意金额。';
+    };
+    img.onerror = showEmpty;
+    if (src) {
+      if (img.getAttribute('src') !== src) img.src = src;
+      if (img.complete && img.naturalWidth === 0) showEmpty();
+      else if (img.complete && img.naturalWidth > 0) img.onload();
+    } else {
+      showEmpty();
+    }
+
+    // PayPal（海外推荐渠道）：配置了 https 链接才显示按钮
+    const url = safeHttpUrl(DONATE.paypal);
+    const btn = $('paypalBtn');
+    const soon = $('paypalSoon');
+    const pcap = $('paypalCap');
+    if (url) {
+      btn.href = url;
+      btn.classList.remove('hidden');
+      soon.classList.add('hidden');
+      pcap.textContent = '支持 Visa / Mastercard 与 PayPal 余额，自动折算为人民币。';
+    } else {
+      btn.classList.add('hidden');
+      btn.removeAttribute('href');
+      soon.classList.remove('hidden');
+      pcap.textContent = 'PayPal 是中国大陆个人接收海外捐助最方便的渠道，作者开通后会显示在这里。';
+    }
+  }
+
+  function openDonate() {
+    renderDonate();
+    setScreen('donate');
+    showOverlay('donate');
+    sound.init();
+    sound.play('ui');
+  }
+
+  function closeDonate() {
+    sound.play('ui');
+    setScreen('settings');
+    showOverlay('settings');
   }
 
   /* ------------------------------------------------------------------ */
@@ -428,37 +552,64 @@
 
   function startGame(pid, index, opts) {
     opts = opts || {};
+    const mode = opts.mode || 'solo';
+    const solo = mode === 'solo';
+    gameMode = mode;
     pack = getPack(pid);
     packId = pack.id;
-    save.lastPack = packId;
     levelIndex = clamp(index, 0, pack.levels.length - 1);
-    levelStartScore = Math.max(0, Math.floor(opts.score || 0));
-    levelStartLives = clamp(Math.floor(opts.lives == null ? 5 : opts.lives), 1, 99);
 
-    const pr = getProgress(packId);
-    pr.lastLevel = levelIndex;
-    pr.carryScore = levelStartScore;
-    pr.carryLives = levelStartLives;
-    persist();
+    if (solo) {
+      // 单人模式：与 2.5 完全一致的存档与续关流程（冻结）
+      save.lastPack = packId;
+      levelStartScore = Math.max(0, Math.floor(opts.score || 0));
+      levelStartLives = clamp(Math.floor(opts.lives == null ? 5 : opts.lives), 1, 99);
+
+      const pr = getProgress(packId);
+      pr.lastLevel = levelIndex;
+      pr.carryScore = levelStartScore;
+      pr.carryLives = levelStartLives;
+      persist();
+    } else {
+      // 双人模式：只记录最近选择的关卡集，不触碰单人进度 / 最高分 / 通关记录
+      save.lastPack = packId;
+      persist();
+      levelStartScore = 0;
+      levelStartLives = 5;
+    }
 
     clearInputs();
-    game = new E.Game(pack.levels[levelIndex], {
-      score: levelStartScore,
-      lives: levelStartLives,
+    pendingDuelResult = null;
+    clearToast();
+    lastDuelBarHtml = '';
+    const gopts = {
+      score: solo ? levelStartScore : 0,
+      lives: solo ? levelStartLives : 5,
       levelNumber: levelIndex + 1,
       levelName: pack.name,
       speedIndex: save.speed,
-      cheat: Object.assign({}, cheatState),
       onEvent: handleGameEvent,
-    });
+    };
+    if (solo) {
+      gopts.cheat = Object.assign({}, cheatState);
+      game = new E.Game(pack.levels[levelIndex], gopts);
+    } else if (mode === 'cop') {
+      game = new M.CopGame(pack.levels[levelIndex], gopts);
+    } else {
+      game = new M.ThiefDuelGame(pack.levels[levelIndex], gopts);
+    }
     accumulator = 0;
     setScreen('game');
     showOverlay(null);
     updateRunTag();
     refreshSoundUI();
     refreshCheatUI();
+    refreshDuelBar();
 
-    if (!hintShown && !opts.auto) {
+    if (!solo) {
+      // 双人模式开局提示目标与分工（键位常驻显示在顶部状态条里，不再重复）
+      showHintFor(5.5);
+    } else if (!hintShown && !opts.auto) {
       hintShown = true;
       showHintFor(6.5);
     } else {
@@ -470,7 +621,8 @@
 
   function updateRunTag() {
     if (!pack) return;
-    $('runTag').textContent = `${pack.name} ${pad3(levelIndex + 1)}/${pad3(pack.count)}`;
+    const tag = isDualGame(game) ? (game.mode === 'cop' ? 'POLICE · ' : 'DUEL · ') : '';
+    $('runTag').textContent = `${tag}${pack.name} ${pad3(levelIndex + 1)}/${pad3(pack.count)}`;
   }
 
   function handleGameEvent(type, data) {
@@ -527,12 +679,52 @@
       case 'deathDone':
         onDeathDone();
         break;
+      /* ---- 3.0 双人模式事件 ---- */
+      case 'copSwitch':
+        sound.play('copSwitch');
+        showToast(`切换到 ${((data && data.index) || 0) + 1} 号警察`, 'cop', 1.1);
+        break;
+      case 'copSprint':
+        sound.play('copSprint');
+        showToast('警察冲刺！', 'cop', 0.9);
+        break;
+      case 'steal':
+        if (data) {
+          sound.play('steal');
+          showToast(`P${data.to} 抢走 P${data.from} 的 1 个宝箱！`, 'steal', 1.5);
+        }
+        break;
+      case 'duelDie':
+        sound.stopFall();
+        sound.play('dead');
+        if (data) {
+          const how = data.cause === 'brick' ? '被合拢的砖块夹住' : '被警察抓住';
+          showToast(`P${data.player} ${how}${data.dropped ? '，掉落 1 个宝箱' : ''}`, 'die', 1.3);
+        }
+        break;
+      case 'duelRespawn':
+        sound.play('reborn');
+        if (data && data.suicide) showToast(`P${data.player} 原地重生`, 'suicide', 1.1);
+        break;
+      case 'duelEnd':
+        onDuelEnd(data);
+        break;
+      case 'respawn':
+        sound.play('reborn');
+        showToast(`小偷从上方重生 · 剩余 ${game.lives} 条命`, 'die', 1.3);
+        break;
       default:
         break;
     }
   }
 
   function onLevelWin(data) {
+    // 3.0 警察模式：小偷收齐金块并爬到顶行逃脱 → 只播过关音与横幅，不写单人进度
+    if (game.mode === 'cop') {
+      sound.play('pass');
+      return;
+    }
+    if (game.mode === 'duel') return;
     const pr = getProgress(packId);
     const idx = levelIndex;
     if (!pr.completed.includes(idx)) pr.completed.push(idx);
@@ -553,6 +745,11 @@
 
   function onWinDone() {
     if (appScreen !== 'game' || !game) return;
+    if (game.mode === 'cop') {
+      showDuelResult(game.summary());
+      return;
+    }
+    if (game.mode === 'duel') return;
     if (levelIndex + 1 < pack.levels.length) {
       startGame(packId, levelIndex + 1, { score: game.score, lives: game.lives, auto: true });
     } else {
@@ -562,6 +759,13 @@
 
   function onDeathDone() {
     if (appScreen !== 'game' || !game) return;
+    if (game.mode === 'cop') {
+      // 警察模式：AI 警察 / 自己的洞导致小偷死亡 → 交给 CopGame 扣命或判定警察胜
+      game.afterThiefDeath();
+      accumulator = 0;
+      return;
+    }
+    if (game.mode === 'duel') return;
     // 秘籍「不死之身」：掉命后生命不减
     if (!(cheatState.on && cheatState.immortal)) game.lives -= 1;
     const pr = getProgress(packId);
@@ -585,10 +789,24 @@
     sound.stopFall();
     setScreen('pause');
     showOverlay('pause');
-    $('pauseInfo').textContent = `${pack.name} / LEVEL ${pad3(levelIndex + 1)} / ${pad3(pack.count)}`;
-    $('pauseScore').textContent = formatScore(game.score);
-    $('pauseLives').textContent = pad3(game.lives);
-    $('pauseGold').textContent = `${game.collected} / ${game.totalGold}`;
+    if (game.mode === 'duel') {
+      $('pauseInfo').textContent = `DUEL · ${pack.name} / LEVEL ${pad3(levelIndex + 1)} / ${pad3(pack.count)}`;
+      $('pauseLblA').textContent = 'P1 宝箱';
+      $('pauseLblB').textContent = 'P2 宝箱';
+      $('pauseLblC').textContent = '剩余时间';
+      $('pauseScore').textContent = pad3(game.runner.gold);
+      $('pauseLives').textContent = pad3(game.runner2.gold);
+      $('pauseGold').textContent = formatTime(game.timeLeft);
+    } else {
+      const tag = game.mode === 'cop' ? 'POLICE · ' : '';
+      $('pauseInfo').textContent = `${tag}${pack.name} / LEVEL ${pad3(levelIndex + 1)} / ${pad3(pack.count)}`;
+      $('pauseLblA').textContent = '得分';
+      $('pauseLblB').textContent = '剩余生命';
+      $('pauseLblC').textContent = '金块';
+      $('pauseScore').textContent = formatScore(game.score);
+      $('pauseLives').textContent = pad3(game.lives);
+      $('pauseGold').textContent = `${game.collected} / ${game.totalGold}`;
+    }
     if (!auto) sound.play('ui');
   }
 
@@ -605,7 +823,11 @@
     if (!game) return;
     sound.stopFall();
     sound.play('ui');
-    startGame(packId, levelIndex, { score: levelStartScore, lives: levelStartLives, auto: true });
+    if (isDualGame(game)) {
+      startGame(packId, levelIndex, { mode: game.mode, auto: true });
+    } else {
+      startGame(packId, levelIndex, { score: levelStartScore, lives: levelStartLives, auto: true });
+    }
   }
 
   function showGameOver() {
@@ -641,15 +863,191 @@
     startGame(packId, 0, { score: 0, lives: 5 });
   }
 
+  /* ------------------------------------------------------------------ */
+  /* 3.0 双人对局结算 / 提示 / 状态条                                       */
+  /* ------------------------------------------------------------------ */
+
+  function onDuelEnd(data) {
+    if (!game || !isDualGame(game)) return;
+    // 延迟一小会儿再弹结算，让玩家看清最后一幕（抓到 / 洞口合拢 / 抢完宝箱）
+    pendingDuelResult = { data: data || game.summary(), delay: DUEL_RESULT_DELAY };
+    sound.stopFall();
+  }
+
+  function showDuelResult(data) {
+    if (!game || !data) return;
+    pendingDuelResult = null;
+    clearInputs();
+    hideHint();
+    clearToast();
+    sound.stopFall();
+
+    const isCop = data.mode === 'cop';
+    const title = $('duelTitle');
+    const tag = isCop ? 'POLICE' : 'DUEL';
+    $('duelInfo').textContent = `${tag} · ${pack.name} / LEVEL ${pad3(levelIndex + 1)} / ${pad3(pack.count)}`;
+    title.classList.remove('win-cop', 'win-draw', 'win-p2');
+
+    let noteText = '';
+    let soundName = 'duelWin';
+    if (isCop) {
+      $('duelKicker').textContent = 'POLICE MODE';
+      $('duelLblA').textContent = '金块进度';
+      $('duelLblB').textContent = '剩余生命';
+      $('duelValA').textContent = `${data.gold} / ${data.totalGold}`;
+      $('duelValB').textContent = pad3(data.lives);
+      const lives = M.COP_LIVES || 3;
+      if (data.winner === 'cop') {
+        title.textContent = 'COP WIN';
+        title.classList.add('win-cop');
+        soundName = 'copWin';
+        noteText = `小偷的 ${lives} 条命全部耗尽，警察获胜！`;
+      } else {
+        title.textContent = 'THIEF WIN';
+        soundName = 'pass';
+        noteText = '小偷收齐了全部金块并爬到顶行成功逃脱，小偷获胜！';
+      }
+      noteText += ` 金块进度 ${data.gold}/${data.totalGold} · 得分 ${formatScore(data.score)}。`;
+    } else {
+      $('duelKicker').textContent = 'GOLD DUEL';
+      $('duelLblA').textContent = 'P1 宝箱';
+      $('duelLblB').textContent = 'P2 宝箱';
+      $('duelValA').textContent = pad3(data.p1);
+      $('duelValB').textContent = pad3(data.p2);
+      if (data.winner === 'p1') {
+        title.textContent = 'P1 WIN';
+        noteText = '1 号小偷（白色）抢到了更多宝箱，P1 获胜！';
+      } else if (data.winner === 'p2') {
+        title.textContent = 'P2 WIN';
+        title.classList.add('win-p2');
+        noteText = '2 号小偷（绿色）抢到了更多宝箱，P2 获胜！';
+      } else {
+        title.textContent = 'DRAW';
+        title.classList.add('win-draw');
+        noteText = '两名小偷抢到的宝箱一样多，平局！';
+      }
+      noteText += data.reason === 'all' ? ' 场上的宝箱被全部抢光。' : ' 90 秒时间到。';
+      noteText += ` P1 得分 ${formatScore(data.p1Score)} · P2 得分 ${formatScore(data.p2Score)}。`;
+    }
+    $('duelNote').textContent = noteText;
+
+    setScreen('duel');
+    showOverlay('duel');
+    sound.play(soundName);
+  }
+
+  function duelAgain() {
+    if (!game) {
+      showTitle();
+      return;
+    }
+    const mode = game.mode === 'duel' ? 'duel' : 'cop';
+    sound.play('ui');
+    startGame(packId, levelIndex, { mode, auto: true });
+  }
+
+  function showToast(text, kind, seconds) {
+    duelToast.text = text;
+    duelToast.kind = kind || '';
+    duelToast.t = seconds || 1.3;
+    renderToast();
+  }
+
+  function clearToast() {
+    duelToast.t = 0;
+    duelToast.text = '';
+    renderToast();
+  }
+
+  function renderToast() {
+    const el = $('duelToast');
+    if (!el) return;
+    const show = duelToast.t > 0 && appScreen === 'game' && isDualGame(game);
+    if (show) {
+      el.textContent = duelToast.text;
+      el.dataset.kind = duelToast.kind;
+    }
+    el.classList.toggle('hidden', !show);
+  }
+
+  /** 双人模式状态条（DOM）：实时显示双方宝箱 / 技能冷却 / 剩余时间。 */
+  /**
+   * 双人模式布局：按顶部状态条的实际高度写入 --duel-reserve，
+   * 让舞台整体下移并等比缩小，正好给状态条让出一条顶部黑边（不遮挡棋盘顶行出口层）。
+   */
+  function syncDualLayout() {
+    const bar = $('duelBar');
+    const body = document.body;
+    if (!bar || !body.classList.contains('dual-mode') || bar.classList.contains('hidden')) {
+      body.style.removeProperty('--duel-reserve');
+      return;
+    }
+    const rect = bar.getBoundingClientRect();
+    const h = Math.ceil(rect.height || 0);
+    if (h > 0) body.style.setProperty('--duel-reserve', Math.ceil(rect.bottom) + 8 + 'px');
+  }
+
+  function refreshDuelBar() {
+    const bar = $('duelBar');
+    if (!bar) return;
+    const show = appScreen === 'game' && !!game && isDualGame(game);
+    if (bar._shown !== show) {
+      bar._shown = show;
+      bar.classList.toggle('hidden', !show);
+      syncDualLayout();
+    }
+    if (!show) return;
+    let html;
+    if (game.mode === 'cop') {
+      const sprint =
+        game.copSprintT > 0
+          ? '<b class="on">冲刺中</b>'
+          : game.copSprintCd > 0
+            ? `冲刺 ${game.copSprintCd.toFixed(1)}s`
+            : '<b class="on">冲刺就绪</b>';
+      const lives = M.COP_LIVES || 3;
+      html =
+        `<span class="db-chip p1"><em>P1 小偷</em>金块 <b>${game.collected}/${game.totalGold}</b> · 生命 <b>${game.lives}/${lives}</b></span>` +
+        `<span class="db-chip p2"><em>P2 警察 #${game.copIndex + 1}/${game.guards.length}</em>` +
+        `<span class="db-skill">${sprint}</span></span>` +
+        `<span class="db-chip keys"><kbd>H</kbd> 切换警察 · <kbd>Space</kbd> 冲刺</span>`;
+    } else {
+      const sbtn = (which) => {
+        const t = which === 2 ? game.runner2 : game.runner;
+        const cd = t && t.suicideCd > 0 ? t.suicideCd.toFixed(1) + 's' : '';
+        return (
+          `<button type="button" class="db-suicide s${which}${cd ? ' cd' : ''}" data-suicide="${which}"` +
+          `${cd ? ' disabled' : ''} title="立刻在随机可移动位置重生（不扣宝箱）">` +
+          `${cd ? '重生 ' + cd : '重生'} <kbd>${which === 2 ? 'N' : 'B'}</kbd></button>`
+        );
+      };
+      html =
+        `<span class="db-chip p1"><em>P1 小偷</em>宝箱 <b>${pad3(game.runner.gold)}</b></span>` +
+        `<span class="db-chip p2"><em>P2 小偷</em>宝箱 <b>${pad3(game.runner2.gold)}</b></span>` +
+        `<span class="db-chip time"><em>剩余时间</em><b>${formatTime(game.timeLeft)}</b></span>` +
+        `<span class="db-chip keys">P1 <kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> <kbd>Z</kbd><kbd>X</kbd> · P2 <kbd>I</kbd><kbd>J</kbd><kbd>K</kbd><kbd>L</kbd> <kbd>U</kbd><kbd>O</kbd></span>` +
+        `<span class="db-chip suicide-chip"><em>卡住时</em>P1 ${sbtn(1)} P2 ${sbtn(2)}</span>`;
+    }
+    if (html !== lastDuelBarHtml) {
+      lastDuelBarHtml = html;
+      bar.innerHTML = html;
+      syncDualLayout();
+    }
+  }
+
   function showTitle() {
     if (cheatState.on) setCheatMode(false, true);
     cheatSeqBuf = [];
     game = null;
+    gameMode = 'solo';
+    levelSelectMode = 'solo';
+    pendingDuelResult = null;
     banner = null;
     sound.stopFall();
     clearInputs();
     hideHint();
     setScreen('title');
+    clearToast();
     showOverlay('title');
     refreshTitle();
   }
@@ -687,7 +1085,7 @@
 
   function refreshCheatUI() {
     const badge = $('cheatBadge');
-    if (badge) badge.classList.toggle('hidden', !cheatState.on);
+    if (badge) badge.classList.toggle('hidden', !cheatState.on || isDualGame(game));
     document.querySelectorAll('#cheatList [data-cheat]').forEach((b) => {
       const on = !!(cheatState.on && cheatState[b.dataset.cheat]);
       b.classList.toggle('on', on);
@@ -725,22 +1123,31 @@
   const OVERLAY_IDS = {
     title: 'ovTitle',
     levels: 'ovLevels',
-    help: 'ovHelp',
+    settings: 'ovSettings',
+    donate: 'ovDonate',
     pause: 'ovPause',
     gameover: 'ovGameover',
     complete: 'ovComplete',
+    duel: 'ovDuel',
     cheat: 'ovCheat',
   };
 
   function showOverlay(name) {
     Object.values(OVERLAY_IDS).forEach((id) => $(id).classList.add('hidden'));
-    if (name && OVERLAY_IDS[name]) $(OVERLAY_IDS[name]).classList.remove('hidden');
+    if (name && OVERLAY_IDS[name]) {
+      const ov = $(OVERLAY_IDS[name]);
+      ov.classList.remove('hidden');
+      // 每次打开都把弹窗/内容区的滚动位置复位（防止焦点或 scrollIntoView 把弹窗内部滚偏）
+      ov.scrollTop = 0;
+      ov.querySelectorAll('.modal, .level-body, .settings-body, .donate-body').forEach((n) => { n.scrollTop = 0; });
+    }
     document.body.dataset.overlay = name || '';
   }
 
   function setScreen(s) {
     appScreen = s;
     document.body.dataset.screen = s;
+    document.body.classList.toggle('dual-mode', isDualGame(game));
     const inGame = s === 'game' && !!game;
     $('toolbar').classList.toggle('hidden', !inGame);
     if (!inGame) {
@@ -749,6 +1156,12 @@
     } else {
       refreshTouch();
       if (hintTimer > 0) $('hint').classList.remove('hidden');
+    }
+    refreshDuelBar();
+    if (s !== 'game') {
+      if (duelToast.t > 0 || duelToast.text) clearToast();
+    } else {
+      renderToast();
     }
   }
 
@@ -764,7 +1177,16 @@
   function showHintFor(seconds) {
     hintTimer = seconds;
     const hint = $('hint');
-    if (touchCapable) {
+    const mode = game && game.mode;
+    if (mode === 'cop') {
+      hint.innerHTML = touchCapable
+        ? '<b>P1 小偷</b> 偷光金块并爬到顶行逃脱即胜（3 条命）　<b>P2 警察</b> 抓一次扣 1 条命，耗光即胜　·　键位见顶部状态条'
+        : '<b>P1 小偷</b> 偷光金块并爬到顶行逃脱即胜（3 条命）　<b>P2 红色警察</b> 抓一次扣 1 条命，耗光即胜　·　键位见顶部状态条';
+    } else if (mode === 'duel') {
+      hint.innerHTML = touchCapable
+        ? '<b>P1</b> 白 vs <b>P2</b> 绿 争抢宝箱 · 90 秒内多者获胜 · 撞上对手抢 1 个 · 卡住点顶部「重生」　·　键位见顶部状态条'
+        : '<b>P1 白色</b> 与 <b>P2 绿色</b> 争抢宝箱 · 90 秒内多者获胜 · 撞上对手抢 1 个 · 卡住按 <kbd>B</kbd> / <kbd>N</kbd> 重生　·　键位见顶部状态条';
+    } else if (touchCapable) {
       hint.innerHTML = '方向键移动 · 点击 <b>Z</b> / <b>X</b> 挖坑 · 收齐金块后爬到顶行';
     } else {
       hint.innerHTML =
@@ -786,6 +1208,22 @@
     document.body.classList.toggle('sound-off', !save.sound);
     const btn = $('btnSound');
     if (btn) btn.title = save.sound ? '音效：开 (M)' : '音效：关 (M)';
+    const sb = $('setSound');
+    if (sb) {
+      sb.textContent = save.sound ? '音效 开' : '音效 关';
+      sb.setAttribute('aria-pressed', save.sound ? 'true' : 'false');
+      sb.classList.toggle('on', !!save.sound);
+    }
+  }
+
+  /** 设置页与全屏按钮的状态同步（进入 / 退出全屏时也会调用）。 */
+  function refreshFullUI() {
+    const fb = $('setFull');
+    if (!fb) return;
+    const on = isFullscreen();
+    fb.textContent = on ? '退出全屏' : '全屏显示';
+    fb.setAttribute('aria-pressed', on ? 'true' : 'false');
+    fb.classList.toggle('on', on);
   }
 
   function refreshSpeedUI() {
@@ -796,7 +1234,8 @@
       btn.title = `运行速度：${mode.zh}（${mode.label}）· 按 [ / ] 调整`;
       btn.setAttribute('aria-label', btn.title);
     }
-    document.querySelectorAll('#speedPicker [data-speed]').forEach((b) => {
+    // 暂停面板与设置页各有一组速度选择器，统一按 data-speed 同步
+    document.querySelectorAll('.speed-picker [data-speed]').forEach((b) => {
       const on = Number(b.dataset.speed) === save.speed;
       b.classList.toggle('active', on);
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
@@ -866,10 +1305,20 @@
     game.setInput(dir);
   }
 
+  function applyInput2() {
+    if (!game || !isDualGame(game)) return;
+    const dir = keyDirStack2.length ? keyDirs2[keyDirStack2[keyDirStack2.length - 1]] || null : null;
+    game.setInput2(dir);
+  }
+
   function clearInputs() {
     keyDirStack = [];
+    keyDirStack2 = [];
     touchDirStack = [];
-    if (game) game.setInput(null);
+    if (game) {
+      game.setInput(null);
+      if (isDualGame(game)) game.setInput2(null);
+    }
     document.querySelectorAll('.tbtn.on').forEach((el) => el.classList.remove('on'));
   }
 
@@ -932,10 +1381,13 @@
     window.addEventListener('resize', () => {
       touchCapable = detectTouch();
       if (appScreen === 'game') refreshTouch();
+      syncDualLayout();
     });
     document.addEventListener('fullscreenchange', () => {
       lastFrame = performance.now();
+      refreshFullUI();
     });
+    document.addEventListener('webkitfullscreenchange', refreshFullUI);
   }
 
   function onWindowBlur() {
@@ -970,36 +1422,85 @@
     }
 
     if (appScreen === 'game') {
-      // 秘籍序列：↑ ↑ ↓ ↓ ← → ← → B A（末尾多按 B A 也兼容）；再输一次则退出秘籍模式
-      if (!e.repeat && CHEAT_KEYMAP[code]) {
-        cheatSeqBuf.push(CHEAT_KEYMAP[code]);
-        if (cheatSeqBuf.length > 16) cheatSeqBuf.shift();
-        if (E.isCheatSequence(cheatSeqBuf)) {
-          cheatSeqBuf = [];
-          const turnOn = !cheatState.on;
-          setCheatMode(turnOn);
-          if (turnOn) openCheatPanel();
+      const dual = isDualGame(game);
+
+      // 秘籍序列与秘籍快捷键只在单人模式生效（冻结单人逻辑；双人模式不启用秘籍）
+      if (!dual) {
+        // 秘籍序列：↑ ↑ ↓ ↓ ← → ← → B A（末尾多按 B A 也兼容）；再输一次则退出秘籍模式
+        if (!e.repeat && CHEAT_KEYMAP[code]) {
+          cheatSeqBuf.push(CHEAT_KEYMAP[code]);
+          if (cheatSeqBuf.length > 16) cheatSeqBuf.shift();
+          if (E.isCheatSequence(cheatSeqBuf)) {
+            cheatSeqBuf = [];
+            const turnOn = !cheatState.on;
+            setCheatMode(turnOn);
+            if (turnOn) openCheatPanel();
+            return;
+          }
+        }
+        // 秘籍模式下的快捷键：C 面板 / T 瞬移 / G 吸金
+        if (cheatState.on) {
+          if (code === 'KeyC') {
+            e.preventDefault();
+            if (!e.repeat) openCheatPanel();
+            return;
+          }
+          if (code === 'KeyT') {
+            e.preventDefault();
+            if (!e.repeat && game) game.cheatTeleport();
+            return;
+          }
+          if (code === 'KeyG') {
+            e.preventDefault();
+            if (!e.repeat && game) game.cheatCollectAll();
+            return;
+          }
+        }
+      }
+
+      // 3.0 双人模式：2 号玩家键位（IJKL 移动 · U/O 挖坑（仅双小偷）· H 切换警察 · Space 冲刺）
+      if (dual && game) {
+        if (keyDirs2[code]) {
+          e.preventDefault();
+          if (!e.repeat) {
+            const i = keyDirStack2.indexOf(code);
+            if (i >= 0) keyDirStack2.splice(i, 1);
+            keyDirStack2.push(code);
+            applyInput2();
+          }
+          return;
+        }
+        if (code === 'KeyU' || code === 'KeyO') {
+          e.preventDefault();
+          // 警察模式没有挖洞能力（U / O 不生效）；只有双小偷模式的 P2 可以挖坑
+          if (!e.repeat && game.mode === 'duel') {
+            const d = code === 'KeyU' ? -1 : 1;
+            sound.init();
+            game.queueDig2(d);
+          }
+          return;
+        }
+        if (code === 'KeyH' && game.mode === 'cop') {
+          e.preventDefault();
+          if (!e.repeat) game.copSwitch();
+          return;
+        }
+        if (code === 'Space' && game.mode === 'cop' && (game.state === 'playing' || game.state === 'ready')) {
+          e.preventDefault();
+          if (!e.repeat) game.copSprint();
+          return;
+        }
+        // 双小偷模式：卡住时 P1 按 B、P2 按 N 立刻在随机可移动位置重生（不扣宝箱，2 秒冷却）
+        if ((code === 'KeyB' || code === 'KeyN') && game.mode === 'duel') {
+          e.preventDefault();
+          if (!e.repeat) {
+            sound.init();
+            game.suicide(code === 'KeyN' ? 2 : 1);
+          }
           return;
         }
       }
-      // 秘籍模式下的快捷键：C 面板 / T 瞬移 / G 吸金
-      if (cheatState.on) {
-        if (code === 'KeyC') {
-          e.preventDefault();
-          if (!e.repeat) openCheatPanel();
-          return;
-        }
-        if (code === 'KeyT') {
-          e.preventDefault();
-          if (!e.repeat && game) game.cheatTeleport();
-          return;
-        }
-        if (code === 'KeyG') {
-          e.preventDefault();
-          if (!e.repeat && game) game.cheatCollectAll();
-          return;
-        }
-      }
+
       if (keyDirs[code]) {
         e.preventDefault();
         if (!e.repeat) {
@@ -1037,6 +1538,7 @@
         return;
       }
       if (code === 'KeyL') {
+        if (dual) return; // 双人模式下 L 是 P2 的向右键
         e.preventDefault();
         if (!e.repeat) openLevelSelect('game');
         return;
@@ -1065,6 +1567,20 @@
       return;
     }
 
+    if (appScreen === 'duel') {
+      if (code === 'Enter' || code === 'Space') {
+        const tag = document.activeElement && document.activeElement.tagName;
+        if (tag !== 'BUTTON') {
+          e.preventDefault();
+          if (!e.repeat) duelAgain();
+        }
+      } else if (code === 'Escape') {
+        e.preventDefault();
+        if (!e.repeat) showTitle();
+      }
+      return;
+    }
+
     if (code === 'Escape') {
       if (appScreen === 'pause') {
         e.preventDefault();
@@ -1072,9 +1588,12 @@
       } else if (appScreen === 'levelselect') {
         e.preventDefault();
         closeLevelSelect();
-      } else if (appScreen === 'help') {
+      } else if (appScreen === 'settings') {
         e.preventDefault();
-        closeHelp();
+        closeSettings();
+      } else if (appScreen === 'donate') {
+        e.preventDefault();
+        closeDonate();
       }
       return;
     }
@@ -1101,7 +1620,7 @@
       const tag = document.activeElement && document.activeElement.tagName;
       if (tag !== 'BUTTON') {
         e.preventDefault();
-        startSelectedPack();
+        startSoloMode();
       }
     }
   }
@@ -1113,6 +1632,11 @@
       if (i >= 0) keyDirStack.splice(i, 1);
       applyInput();
     }
+    if (keyDirs2[code]) {
+      const j = keyDirStack2.indexOf(code);
+      if (j >= 0) keyDirStack2.splice(j, 1);
+      applyInput2();
+    }
   }
 
   /* ------------------------------------------------------------------ */
@@ -1120,9 +1644,11 @@
   /* ------------------------------------------------------------------ */
 
   function bindUI() {
-    $('btnStart').addEventListener('click', startSelectedPack);
-    $('btnChoose').addEventListener('click', () => openLevelSelect('title'));
-    $('btnHelp').addEventListener('click', () => openHelp('title'));
+    // 首页：单人入口 / 双人两个入口 / 设置（都先进入第二页选关或设置页）
+    $('btnStart').addEventListener('click', startSoloMode);
+    $('btnCopMode').addEventListener('click', () => startDualMode('cop'));
+    $('btnDuelMode').addEventListener('click', () => startDualMode('duel'));
+    $('btnSettings').addEventListener('click', () => openSettings('title'));
 
     // 工具栏
     $('btnPause').addEventListener('click', () => pauseGame(false));
@@ -1130,11 +1656,32 @@
     $('btnLevels').addEventListener('click', () => openLevelSelect('game'));
     $('btnSound').addEventListener('click', toggleSound);
     $('btnSpeed').addEventListener('click', () => setSpeed((save.speed + 1) % E.SPEED_MODES.length));
-    $('speedPicker').addEventListener('click', (e) => {
-      const btn = e.target.closest('[data-speed]');
-      if (btn) setSpeed(Number(btn.dataset.speed));
+    // 运行速度选择器：暂停面板与设置页各有一组，统一委托
+    document.querySelectorAll('.speed-picker').forEach((picker) => {
+      picker.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-speed]');
+        if (btn) setSpeed(Number(btn.dataset.speed));
+      });
     });
     $('btnFull').addEventListener('click', toggleFullscreen);
+
+    // 设置页：音效 / 全屏 / 打开捐助页
+    $('setSound').addEventListener('click', toggleSound);
+    $('setFull').addEventListener('click', toggleFullscreen);
+    $('btnOpenDonate').addEventListener('click', openDonate);
+    document.querySelectorAll('[data-close="donate"]').forEach((b) => b.addEventListener('click', closeDonate));
+    $('ovDonate').addEventListener('click', (e) => {
+      if (e.target === $('ovDonate')) closeDonate();
+    });
+
+    // 双小偷模式：点击状态条里的「重生」按钮（键盘 B / N 的鼠标触屏等价物）
+    $('duelBar').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-suicide]');
+      if (!b || b.disabled || !game || game.mode !== 'duel' || appScreen !== 'game') return;
+      e.preventDefault();
+      sound.init();
+      game.suicide(Number(b.dataset.suicide) === 2 ? 2 : 1);
+    });
 
     // 关卡选择
     $('levelGrid').addEventListener('click', (e) => {
@@ -1156,18 +1703,18 @@
     });
     $('btnPlayLevel').addEventListener('click', startLevelFromSelect);
     document.querySelectorAll('[data-close="levels"]').forEach((b) => b.addEventListener('click', closeLevelSelect));
-    document.querySelectorAll('[data-close="help"]').forEach((b) => b.addEventListener('click', closeHelp));
+    document.querySelectorAll('[data-close="settings"]').forEach((b) => b.addEventListener('click', closeSettings));
     $('ovLevels').addEventListener('click', (e) => {
       if (e.target === $('ovLevels')) closeLevelSelect();
     });
-    $('ovHelp').addEventListener('click', (e) => {
-      if (e.target === $('ovHelp')) closeHelp();
+    $('ovSettings').addEventListener('click', (e) => {
+      if (e.target === $('ovSettings')) closeSettings();
     });
 
     // 暂停
     $('btnResume').addEventListener('click', resumeGame);
     $('btnPauseRestart').addEventListener('click', restartLevel);
-    $('btnPauseHelp').addEventListener('click', () => openHelp('pause'));
+    $('btnPauseHelp').addEventListener('click', () => openSettings('pause'));
     $('btnPauseLevels').addEventListener('click', () => openLevelSelect('pause'));
     $('btnPauseTitle').addEventListener('click', showTitle);
 
@@ -1180,6 +1727,11 @@
     $('btnCompleteAgain').addEventListener('click', againAfterComplete);
     $('btnCompleteLevels').addEventListener('click', () => openLevelSelect('complete'));
     $('btnCompleteTitle').addEventListener('click', showTitle);
+
+    // 3.0 双人对局结算
+    $('btnDuelAgain').addEventListener('click', duelAgain);
+    $('btnDuelLevels').addEventListener('click', () => openLevelSelect('duel'));
+    $('btnDuelTitle').addEventListener('click', showTitle);
 
     // 秘籍面板（平时隐藏，只有输入秘籍序列后才可能出现）
     $('cheatList').addEventListener('click', (e) => {
@@ -1204,14 +1756,15 @@
     const t = game.stateT;
     if (st === 'intro') return { progress: clamp(1 - t / 0.3, 0, 1) };
     if (st === 'winning') return { progress: clamp((t - (R.BANNER_TOTAL + 0.35)) / 0.4, 0, 1) };
-    if (st === 'dead' || st === 'won') return { progress: 1 };
+    if (st === 'dead') return { progress: 1 };
+    if (st === 'won') return { progress: game.mode === 'cop' ? 0 : 1 };
     return { progress: 0 };
   }
 
   function drawScene() {
     if (appScreen === 'game' && game) {
       renderer.render(game, { time: uiTime, wipe: currentWipe() });
-    } else if (game && (appScreen === 'pause' || appScreen === 'help' || appScreen === 'levelselect' || appScreen === 'cheat')) {
+    } else if (game && (appScreen === 'pause' || appScreen === 'settings' || appScreen === 'donate' || appScreen === 'levelselect' || appScreen === 'cheat' || appScreen === 'duel')) {
       renderer.render(game, { time: uiTime, wipe: currentWipe() });
     } else if (game && (appScreen === 'gameover' || appScreen === 'complete')) {
       renderer.render(game, { time: uiTime, wipe: { progress: 1 } });
@@ -1240,20 +1793,39 @@
         banner.age += dt;
         if (banner.age > banner.duration) banner = null;
       }
-      accumulator += dt;
-      const step = 1 / 60;
-      let loops = 0;
-      while (accumulator >= step && loops < 6) {
-        accumulator -= step;
-        loops++;
-        const cur = game;
-        cur.update(step);
-        if (game !== cur || appScreen !== 'game') break;
+      // 3.0 双人对局结束：短暂延迟后弹出结算面板
+      if (pendingDuelResult) {
+        pendingDuelResult.delay -= dt;
+        if (pendingDuelResult.delay <= 0) {
+          const data = pendingDuelResult.data;
+          pendingDuelResult = null;
+          showDuelResult(data);
+        }
       }
-      if (accumulator > step * 6) accumulator = 0;
-      if (hintTimer > 0) {
-        hintTimer -= dt;
-        if (hintTimer <= 0) hideHint();
+      if (appScreen === 'game') {
+        accumulator += dt;
+        const step = 1 / 60;
+        let loops = 0;
+        while (accumulator >= step && loops < 6) {
+          accumulator -= step;
+          loops++;
+          const cur = game;
+          cur.update(step);
+          if (game !== cur || appScreen !== 'game') break;
+        }
+        if (accumulator > step * 6) accumulator = 0;
+        if (hintTimer > 0) {
+          hintTimer -= dt;
+          if (hintTimer <= 0) hideHint();
+        }
+        if (duelToast.t > 0) {
+          duelToast.t -= dt;
+          if (duelToast.t <= 0) {
+            duelToast.t = 0;
+            renderToast();
+          }
+        }
+        refreshDuelBar();
       }
     } else {
       accumulator = 0;
