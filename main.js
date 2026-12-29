@@ -10,6 +10,7 @@
   const R = window.LodeRender;
   const sound = new window.LodeAudio.Sound();
   const DONATE = window.LODE_DONATE || {};
+  const IN = window.LodeInput || null;
 
   const $ = (id) => document.getElementById(id);
   const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
@@ -160,6 +161,31 @@
   let touchDirStack = [];
   const DUEL_RESULT_DELAY = 0.45;
 
+  /* 3.1 手柄与自定义键位状态 */
+  let inputCfg = IN ? IN.loadSettings() : null;
+  const padEdit = { p1: 'keyboard', p2: 'keyboard', ui: 'gamepad' };
+  let padCapture = null; // { scope, action, btn }
+  let padsCache = [];
+  const padPrevTokens = new Map(); // padIndex -> Set(token)
+  const padDirStacks = { p1: [], p2: [] };
+  let padDir1 = null;
+  let padDir2 = null;
+  let padTestLast = '';
+  let padStatusLast = '';
+  let padFocusEl = null; // 手柄菜单光标当前所在按钮
+  let keyDirMap1 = Object.assign({}, keyDirs);
+  let keyDirMap2 = Object.assign({}, keyDirs2);
+
+  function rebuildKeyDirMaps() {
+    if (!IN) { keyDirMap1 = keyDirs; keyDirMap2 = keyDirs2; return; }
+    keyDirMap1 = {};
+    keyDirMap2 = {};
+    for (const dir of IN.DIRECTIONS) {
+      for (const code of (inputCfg.bindings.p1.keyboard[dir] || [])) keyDirMap1[code] = dir;
+      for (const code of (inputCfg.bindings.p2.keyboard[dir] || [])) keyDirMap2[code] = dir;
+    }
+  }
+
   /* ------------------------------------------------------------------ */
   /* 秘籍模式（2.2）：只在内存里保存，不写存档；刷新页面或回到标题即恢复平常   */
   /* ------------------------------------------------------------------ */
@@ -195,6 +221,12 @@
     refreshSpeedUI();
     refreshFullUI();
     refreshCheatUI();
+    if (IN) {
+      rebuildKeyDirMaps();
+      padEdit.p1 = inputCfg.assignments.p1 === 'keyboard' ? 'keyboard' : 'gamepad';
+      padEdit.p2 = inputCfg.assignments.p2 === 'keyboard' ? 'keyboard' : 'gamepad';
+      refreshPads();
+    }
 
     refreshTitle();
     bindUI();
@@ -454,11 +486,14 @@
     refreshSpeedUI();
     refreshSoundUI();
     refreshFullUI();
+    if (IN) refreshPads();
     sound.init();
     sound.play('ui');
   }
 
   function closeSettings() {
+    if (padCapture) cancelCapture();
+    showPadConflict('');
     sound.play('ui');
     if (settingsReturn === 'pause') {
       setScreen('pause');
@@ -1017,6 +1052,7 @@
         `<span class="db-chip p1"><em>P1 小偷</em>金块 <b>${game.collected}/${game.totalGold}</b> · 生命 <b>${game.lives}/${lives}</b></span>` +
         `<span class="db-chip p2"><em>P2 警察 #${game.copIndex + 1}/${game.guards.length}</em>` +
         `<span class="db-skill">${sprint}</span></span>` +
+        `<span class="db-chip time"><em>剩余时间</em><b>${formatTime(game.copTimeLeft)}</b></span>` +
         `<span class="db-chip keys"><kbd>H</kbd> 切换警察 · <kbd>Space</kbd> 冲刺</span>`;
     } else {
       const sbtn = (which) => {
@@ -1149,6 +1185,7 @@
       ov.querySelectorAll('.modal, .level-body, .settings-body, .donate-body').forEach((n) => { n.scrollTop = 0; });
     }
     document.body.dataset.overlay = name || '';
+    initPadMenuFocus();
   }
 
   function setScreen(s) {
@@ -1308,13 +1345,16 @@
     if (!game) return;
     let dir = null;
     if (touchDirStack.length) dir = touchDirStack[touchDirStack.length - 1].dir;
-    else if (keyDirStack.length) dir = keyDirs[keyDirStack[keyDirStack.length - 1]] || null;
+    else if (keyDirStack.length) dir = keyDirMap1[keyDirStack[keyDirStack.length - 1]] || null;
+    else if (padDir1) dir = padDir1;
     game.setInput(dir);
   }
 
   function applyInput2() {
     if (!game || !isDualGame(game)) return;
-    const dir = keyDirStack2.length ? keyDirs2[keyDirStack2[keyDirStack2.length - 1]] || null : null;
+    let dir = null;
+    if (keyDirStack2.length) dir = keyDirMap2[keyDirStack2[keyDirStack2.length - 1]] || null;
+    else if (padDir2) dir = padDir2;
     game.setInput2(dir);
   }
 
@@ -1322,6 +1362,11 @@
     keyDirStack = [];
     keyDirStack2 = [];
     touchDirStack = [];
+    padDirStacks.p1 = [];
+    padDirStacks.p2 = [];
+    padDir1 = null;
+    padDir2 = null;
+    // 注意：不清空 padPrevTokens，否则暂停时仍在按下的手柄键会被误判为新按下，导致瞬间又继续
     if (game) {
       game.setInput(null);
       if (isDualGame(game)) game.setInput2(null);
@@ -1333,6 +1378,20 @@
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
     window.addEventListener('blur', onWindowBlur);
+    // 键盘或鼠标接管时撤掉手柄光标，避免两套高亮并存
+    window.addEventListener('keydown', clearPadFocus);
+    window.addEventListener('pointerdown', clearPadFocus, true);
+    if (IN) {
+      window.addEventListener('gamepadconnected', () => refreshPads());
+      window.addEventListener('gamepaddisconnected', () => {
+        padPrevTokens.clear();
+        padDirStacks.p1 = [];
+        padDirStacks.p2 = [];
+        padDir1 = null;
+        padDir2 = null;
+        refreshPads();
+      });
+    }
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) onWindowBlur();
     });
@@ -1404,8 +1463,32 @@
     }
   }
 
+  // 对局中的确认键：双人模式在 intro/ready 阶段需正式 start() 才会进入 playing（启动 90 秒倒计时）
+  // 单人模式保持原有「仅跳过开场/过关动画」行为，完全不变
+  function confirmGameStart() {
+    if (!game) return;
+    if (isDualGame(game) && (game.state === 'intro' || game.state === 'ready')) {
+      sound.init();
+      game.start();
+      return;
+    }
+    if ((game.state === 'winning' || game.state === 'intro') && game.stateT > 0.4) {
+      game.stateT = 999;
+    }
+  }
+
   function onKeyDown(e) {
     const code = e.code;
+
+    // 3.1 键位捕获态：等待新按键或 Esc 取消
+    if (padCapture) {
+      e.preventDefault();
+      if (code === 'Escape') { cancelCapture(); return; }
+      if (padCapture.scope.endsWith('.keyboard') && IN.isKeyCode(code) && !IN.MODIFIER_KEYS.has(code)) {
+        completeCapture(code);
+      }
+      return;
+    }
 
     if (code === 'KeyM') {
       e.preventDefault();
@@ -1465,50 +1548,44 @@
         }
       }
 
-      // 3.0 双人模式：2 号玩家键位（IJKL 移动 · U/O 挖坑（仅双小偷）· H 切换警察 · Space 冲刺）
-      if (dual && game) {
-        if (keyDirs2[code]) {
-          e.preventDefault();
-          if (!e.repeat) {
-            const i = keyDirStack2.indexOf(code);
-            if (i >= 0) keyDirStack2.splice(i, 1);
-            keyDirStack2.push(code);
-            applyInput2();
-          }
-          return;
+      // 3.1 键位自定义：把键盘按键映射为玩家动作（默认与 3.0 逐项一致）
+      const a1 = IN ? IN.keyPlayerActions(inputCfg, 'p1', code) : [];
+      const a2 = (dual && IN) ? IN.keyPlayerActions(inputCfg, 'p2', code) : [];
+
+      // P2 方向（双人模式）
+      if (dual && game && keyDirMap2[code]) {
+        e.preventDefault();
+        if (!e.repeat) {
+          const i = keyDirStack2.indexOf(code);
+          if (i >= 0) keyDirStack2.splice(i, 1);
+          keyDirStack2.push(code);
+          applyInput2();
         }
-        if (code === 'KeyU' || code === 'KeyO') {
-          e.preventDefault();
-          // 警察模式没有挖洞能力（U / O 不生效）；只有双小偷模式的 P2 可以挖坑
-          if (!e.repeat && game.mode === 'duel') {
-            const d = code === 'KeyU' ? -1 : 1;
+        return;
+      }
+      // P2 动作：左/右挖坑（仅双小偷）、切换警察 / 冲刺（仅警察模式）、原地重生（仅双小偷）
+      if (dual && game && a2.length) {
+        e.preventDefault();
+        if (!e.repeat) {
+          if (a2.includes('digLeft') || a2.includes('digRight')) {
+            if (game.mode === 'duel') {
+              sound.init();
+              game.queueDig2(a2.includes('digLeft') ? -1 : 1);
+            }
+          } else if (a2.includes('switchCop') && game.mode === 'cop') {
+            game.copSwitch();
+          } else if (a2.includes('sprint') && game.mode === 'cop' && (game.state === 'playing' || game.state === 'ready')) {
+            game.copSprint();
+          } else if (a2.includes('suicide') && game.mode === 'duel') {
             sound.init();
-            game.queueDig2(d);
+            game.suicide(2);
           }
-          return;
         }
-        if (code === 'KeyH' && game.mode === 'cop') {
-          e.preventDefault();
-          if (!e.repeat) game.copSwitch();
-          return;
-        }
-        if (code === 'Space' && game.mode === 'cop' && (game.state === 'playing' || game.state === 'ready')) {
-          e.preventDefault();
-          if (!e.repeat) game.copSprint();
-          return;
-        }
-        // 双小偷模式：卡住时 P1 按 B、P2 按 N 立刻在随机可移动位置重生（不扣宝箱，2 秒冷却）
-        if ((code === 'KeyB' || code === 'KeyN') && game.mode === 'duel') {
-          e.preventDefault();
-          if (!e.repeat) {
-            sound.init();
-            game.suicide(code === 'KeyN' ? 2 : 1);
-          }
-          return;
-        }
+        return;
       }
 
-      if (keyDirs[code]) {
+      // P1 方向
+      if (keyDirMap1[code]) {
         e.preventDefault();
         if (!e.repeat) {
           const i = keyDirStack.indexOf(code);
@@ -1518,43 +1595,40 @@
         }
         return;
       }
-      if (code === 'KeyZ' || code === 'Comma') {
+      // P1 动作：左/右挖坑、原地重生（仅双小偷）
+      if (a1.length && game) {
         e.preventDefault();
-        if (!e.repeat && game) {
-          game.queueDig(-1);
-          sound.init();
+        if (!e.repeat) {
+          if (a1.includes('digLeft') || a1.includes('digRight')) {
+            game.queueDig(a1.includes('digLeft') ? -1 : 1);
+            sound.init();
+          } else if (a1.includes('suicide') && game.mode === 'duel') {
+            sound.init();
+            game.suicide(1);
+          }
         }
         return;
       }
-      if (code === 'KeyX' || code === 'Period') {
-        e.preventDefault();
-        if (!e.repeat && game) {
-          game.queueDig(1);
-          sound.init();
-        }
-        return;
-      }
-      if (code === 'KeyP' || code === 'Escape') {
+      // 通用 UI 动作（暂停 / 重开 / 确认）；KeyC 在对局中保留 3.0 行为（不触发暂停）
+      const uiActs = IN ? IN.keyUIActions(inputCfg, code) : [];
+      if ((uiActs.includes('pause') || uiActs.includes('back')) && code !== 'KeyC') {
         e.preventDefault();
         pauseGame(false);
         return;
       }
-      if (code === 'KeyR') {
+      if (uiActs.includes('retry')) {
         e.preventDefault();
         if (!e.repeat) restartLevel();
         return;
       }
-      if (code === 'KeyL') {
-        if (dual) return; // 双人模式下 L 是 P2 的向右键
+      if (!dual && code === 'KeyL') {
         e.preventDefault();
         if (!e.repeat) openLevelSelect('game');
         return;
       }
-      if (code === 'Enter' || code === 'Space') {
+      if (uiActs.includes('confirm') || code === 'Enter' || code === 'Space') {
         e.preventDefault();
-        if (game && (game.state === 'winning' || game.state === 'intro') && game.stateT > 0.4) {
-          game.stateT = 999;
-        }
+        confirmGameStart();
         return;
       }
       return;
@@ -1630,16 +1704,31 @@
         startSoloMode();
       }
     }
+
+    // 3.1 自定义通用键位在非对局界面的补充响应（默认键位已由上方分支处理）
+    if (IN && !e.repeat) {
+      for (const a of IN.keyUIActions(inputCfg, code)) {
+        if (a === 'back') {
+          if (appScreen === 'settings') { closeSettings(); return; }
+          if (appScreen === 'donate') { closeDonate(); return; }
+          if (appScreen === 'levelselect') { closeLevelSelect(); return; }
+        } else if (a === 'pause' && appScreen === 'pause') {
+          resumeGame(); return;
+        } else if (a === 'retry' && appScreen === 'pause') {
+          restartLevel(); return;
+        }
+      }
+    }
   }
 
   function onKeyUp(e) {
     const code = e.code;
-    if (keyDirs[code]) {
+    if (keyDirMap1[code]) {
       const i = keyDirStack.indexOf(code);
       if (i >= 0) keyDirStack.splice(i, 1);
       applyInput();
     }
-    if (keyDirs2[code]) {
+    if (keyDirMap2[code]) {
       const j = keyDirStack2.indexOf(code);
       if (j >= 0) keyDirStack2.splice(j, 1);
       applyInput2();
@@ -1753,6 +1842,482 @@
     $('ovCheat').addEventListener('click', (e) => {
       if (e.target === $('ovCheat')) closeCheatPanel();
     });
+
+    if (IN) bindPadUI();
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* 3.1 手柄控制与自定义键位设置页                                        */
+  /* ------------------------------------------------------------------ */
+
+  function shortPadName(id) {
+    return String(id || '').replace(/\s*\(STANDARD GAMEPAD.*$/i, '').replace(/\s*\(Vendor:.*$/i, '').slice(0, 26);
+  }
+
+  function getActivePads() {
+    let raw = [];
+    try { raw = Array.from(navigator.getGamepads ? navigator.getGamepads() : []); } catch (e) { raw = []; }
+    const pads = raw.filter((p) => p && p.connected);
+    // WebHID 打开 DualSense 后 Chrome 常会同时暴露标准 Gamepad 接口；
+    // 此时只使用原生 standard mapping，避免同一只手柄被重复计为两只。
+    const nativeDualSense = pads.some((p) => /054c|0ce6|dualsense/i.test(String(p.id || '')));
+    const hid = (!nativeDualSense && window.LodeHidPad) ? window.LodeHidPad.getPads() : [];
+    for (const p of hid) {
+      p.index = pads.length ? Math.max(...pads.map((x) => x.index)) + 1 : 0;
+      pads.push(p);
+    }
+    return pads;
+  }
+
+  function refreshPads() {
+    if (!IN) return;
+    padsCache = getActivePads();
+    const active = new Set(padsCache.map((p) => p.index));
+    for (const k of [...padPrevTokens.keys()]) if (!active.has(k)) padPrevTokens.delete(k);
+    const dot = $('padStatusDot');
+    const txt = $('padStatusText');
+    if (dot && txt) {
+      dot.classList.toggle('on', padsCache.length > 0);
+      txt.textContent = padsCache.length
+        ? `已连接 ${padsCache.length} 只手柄：${padsCache.map((p) => '#' + (p.index + 1) + ' ' + shortPadName(p.id)).join(' · ')}`
+        : '未检测到手柄 / No gamepad · 连接后按任意键唤醒';
+      txt.classList.toggle('hid-on', padsCache.some((p) => /WebHID/.test(p.id)));
+    }
+    if (appScreen === 'settings') renderPadPanel();
+  }
+
+  function showPadConflict(msg) {
+    const el = $('padConflict');
+    if (!el) return;
+    if (msg) { el.textContent = msg; el.classList.remove('hidden'); }
+    else el.textContent = '';
+  }
+
+  function detectPreset() {
+    const a = inputCfg.assignments;
+    if (a.p1 === 'keyboard' && a.p2 === 'keyboard') return 'keyboard';
+    if (/^pad:/.test(a.p1) && /^pad:/.test(a.p2) && a.p1 !== a.p2) return 'dualpad';
+    if (/^pad:/.test(a.p1) && a.p2 === 'keyboard') return 'pad1key';
+    if (a.p1 === 'keyboard' && /^pad:/.test(a.p2)) return 'key1pad';
+    return '';
+  }
+
+  function renderPadPanel() {
+    if (!IN || !$('padPanel')) return;
+    const res = IN.resolveAssignments(inputCfg, padsCache);
+    const preset = detectPreset();
+    document.querySelectorAll('#padPresets [data-preset]').forEach((b) => {
+      const n = b.dataset.preset;
+      b.classList.toggle('on', n === preset);
+      b.disabled = (n === 'dualpad' && padsCache.length < 2) ||
+        ((n === 'pad1key' || n === 'key1pad') && padsCache.length < 1);
+    });
+
+    for (const who of ['p1', 'p2']) {
+      const upper = who.toUpperCase();
+      const host = $('padAssign' + upper);
+      if (host) {
+        host.innerHTML = '';
+        const opts = [{ value: 'keyboard', label: '键盘' }];
+        if (who === 'p1') opts.push({ value: 'auto', label: '自动（首只手柄）' });
+        padsCache.forEach((p, i) => opts.push({ value: 'pad:' + p.index, label: '手柄 ' + (i + 1) + ' · ' + shortPadName(p.id) }));
+        for (const o of opts) {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'opt-btn pad-opt' + (inputCfg.assignments[who] === o.value ? ' on' : '');
+          b.dataset.assign = o.value;
+          b.textContent = o.label;
+          b.title = o.label;
+          host.appendChild(b);
+        }
+      }
+      const tag = $('pad' + upper + 'Tag');
+      if (tag) {
+        const pi = res[who].device === 'gamepad' ? padsCache.findIndex((p) => p.index === res[who].padIndex) : -1;
+        tag.textContent = pi >= 0 ? '手柄 ' + (pi + 1) + (res[who].fallback ? '（已回退）' : '') : '键盘';
+      }
+      const tabs = $('padTabs' + upper);
+      if (tabs) tabs.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.tab === padEdit[who]));
+      const list = $('padBind' + upper);
+      if (list) {
+        list.innerHTML = '';
+        const scope = who + '.' + padEdit[who];
+        for (const a of IN.PLAYER_ACTIONS) {
+          const row = document.createElement('div');
+          row.className = 'pad-bind-row';
+          const sp = document.createElement('span');
+          sp.textContent = IN.ACTION_LABELS[a].zh;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'pad-bind-btn';
+          btn.dataset.scope = scope;
+          btn.dataset.action = a;
+          btn.textContent = IN.bindingLabel(inputCfg, scope, a);
+          btn.title = IN.ACTION_LABELS[a].zh + ' / ' + IN.ACTION_LABELS[a].en;
+          row.appendChild(sp);
+          row.appendChild(btn);
+          list.appendChild(row);
+        }
+      }
+    }
+
+    const uiTabs = $('padTabsUI');
+    if (uiTabs) uiTabs.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.tab === padEdit.ui));
+    const uiList = $('padBindUI');
+    if (uiList) {
+      uiList.innerHTML = '';
+      const scope = 'ui.' + padEdit.ui;
+      for (const a of IN.UI_ACTIONS) {
+        const row = document.createElement('div');
+        row.className = 'pad-bind-row';
+        const sp = document.createElement('span');
+        sp.textContent = IN.ACTION_LABELS[a].zh;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'pad-bind-btn';
+        btn.dataset.scope = scope;
+        btn.dataset.action = a;
+        btn.textContent = IN.bindingLabel(inputCfg, scope, a);
+        btn.title = IN.ACTION_LABELS[a].zh + ' / ' + IN.ACTION_LABELS[a].en;
+        row.appendChild(sp);
+        row.appendChild(btn);
+        uiList.appendChild(row);
+      }
+    }
+
+    const hint = $('padCaptureHint');
+    if (hint) {
+      if (padCapture) {
+        hint.classList.remove('hidden');
+        hint.textContent = padCapture.scope.endsWith('.gamepad')
+          ? `等待手柄输入「${IN.ACTION_LABELS[padCapture.action].zh}」… 按手柄按钮 / 十字键，Esc 取消`
+          : `等待键盘输入「${IN.ACTION_LABELS[padCapture.action].zh}」… 按新按键，Esc 取消`;
+      } else hint.classList.add('hidden');
+    }
+  }
+
+  function startCapture(btn) {
+    if (!IN || !btn || !btn.dataset.scope || !btn.dataset.action) return;
+    padCapture = { scope: btn.dataset.scope, action: btn.dataset.action, btn: null };
+    showPadConflict('');
+    renderPadPanel();
+    const next = document.querySelector(`.pad-bind-btn[data-scope="${padCapture.scope}"][data-action="${padCapture.action}"]`);
+    if (next) { padCapture.btn = next; next.classList.add('capturing'); next.textContent = '请按键…'; }
+    sound.play('ui');
+  }
+
+  function cancelCapture() {
+    padCapture = null;
+    renderPadPanel();
+  }
+
+  function completeCapture(token) {
+    if (!padCapture || !IN) return;
+    const scope = padCapture.scope;
+    const action = padCapture.action;
+    const conflicts = IN.findConflict(inputCfg, scope, action, token);
+    inputCfg = IN.setBinding(inputCfg, scope, action, token);
+    IN.saveSettings(null, inputCfg);
+    rebuildKeyDirMaps();
+    padCapture = null;
+    renderPadPanel();
+    const label = IN.tokenLabel(token, scope.endsWith('.keyboard') ? 'keyboard' : 'gamepad');
+    if (conflicts.length) {
+      const names = conflicts.map((a) => IN.ACTION_LABELS[a].zh).join('、');
+      showPadConflict(`「${label}」原先绑定在「${names}」，已自动解除该处绑定。`);
+      window.setTimeout(() => { if (!padCapture) showPadConflict(''); }, 5000);
+    } else showPadConflict('');
+    sound.play('ui');
+  }
+
+  function applyPadPreset(name) {
+    if (!IN || !padsCache.length) return;
+    const first = padsCache[0].index;
+    let a;
+    if (name === 'dualpad') {
+      if (padsCache.length < 2) return;
+      a = { p1: 'pad:' + first, p2: 'pad:' + padsCache[1].index };
+    } else if (name === 'pad1key') a = { p1: 'pad:' + first, p2: 'keyboard' };
+    else if (name === 'key1pad') a = { p1: 'keyboard', p2: 'pad:' + first };
+    else a = { p1: 'keyboard', p2: 'keyboard' };
+    inputCfg = IN.clone(inputCfg);
+    inputCfg.assignments = a;
+    IN.saveSettings(null, inputCfg);
+    padEdit.p1 = a.p1 === 'keyboard' ? 'keyboard' : 'gamepad';
+    padEdit.p2 = a.p2 === 'keyboard' ? 'keyboard' : 'gamepad';
+    padDirStacks.p1 = []; padDirStacks.p2 = [];
+    padDir1 = null; padDir2 = null;
+    applyInput(); applyInput2();
+    showPadConflict('');
+    renderPadPanel();
+    sound.play('ui');
+  }
+
+  function setPadAssignment(who, value) {
+    if (!IN || !IN.isValidAssignment(value, who)) return;
+    inputCfg = IN.clone(inputCfg);
+    inputCfg.assignments[who] = value;
+    IN.saveSettings(null, inputCfg);
+    padEdit[who] = value === 'keyboard' ? 'keyboard' : 'gamepad';
+    padDirStacks[who] = [];
+    if (who === 'p1') { padDir1 = null; applyInput(); }
+    else { padDir2 = null; applyInput2(); }
+    renderPadPanel();
+    sound.play('ui');
+  }
+
+  function bindPadUI() {
+    $('btnPadRefresh').addEventListener('click', () => { refreshPads(); sound.play('ui'); });
+    const hidBtn = $('btnHidConnect');
+    if (hidBtn && window.LodeHidPad) {
+      hidBtn.addEventListener('click', async () => {
+        hidBtn.disabled = true;
+        hidBtn.textContent = '连接中…';
+        const ok = await window.LodeHidPad.connect();
+        hidBtn.disabled = false;
+        hidBtn.textContent = ok ? '已连接 ✓' : '连接 PS5 手柄';
+        refreshPads();
+        sound.play(ok ? 'start' : 'ui');
+      });
+      window.LodeHidPad.onStatus(() => {
+        refreshPads();
+        const h = window.LodeHidPad.getStatus();
+        const txt = $('padStatusText');
+        if (txt && h.status === 'connected') txt.classList.add('hid-on');
+        else if (txt) txt.classList.remove('hid-on');
+      });
+      window.LodeHidPad.autoConnect().then((ok) => {
+        if (ok) {
+          if (hidBtn) hidBtn.textContent = '已连接 ✓';
+          refreshPads();
+        }
+      });
+    }
+    $('btnPadReset').addEventListener('click', () => {
+      inputCfg = IN.resetBindings(inputCfg);
+      IN.saveSettings(null, inputCfg);
+      rebuildKeyDirMaps();
+      showPadConflict('');
+      renderPadPanel();
+      sound.play('ui');
+    });
+    $('padPresets').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-preset]');
+      if (b && !b.disabled) applyPadPreset(b.dataset.preset);
+    });
+    $('padAssignP1').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-assign]');
+      if (b) setPadAssignment('p1', b.dataset.assign);
+    });
+    $('padAssignP2').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-assign]');
+      if (b) setPadAssignment('p2', b.dataset.assign);
+    });
+    $('padPanel').addEventListener('click', (e) => {
+      const tabHost = e.target.closest('.pad-tabs');
+      if (tabHost) {
+        const b = e.target.closest('button[data-tab]');
+        if (b) {
+          if (tabHost.id === 'padTabsP1') padEdit.p1 = b.dataset.tab;
+          else if (tabHost.id === 'padTabsP2') padEdit.p2 = b.dataset.tab;
+          else if (tabHost.id === 'padTabsUI') padEdit.ui = b.dataset.tab;
+          renderPadPanel();
+        }
+        return;
+      }
+      const bindBtn = e.target.closest('.pad-bind-btn[data-scope]');
+      if (bindBtn) startCapture(bindBtn);
+    });
+  }
+
+  function activeMenuButtons() {
+    const overlay = document.querySelector('.overlay:not(.hidden)');
+    if (!overlay) return [];
+    return [...overlay.querySelectorAll('button')].filter((b) =>
+      !b.disabled && b.offsetParent !== null && b.getBoundingClientRect().width > 0);
+  }
+
+  function clearPadFocus() {
+    if (padFocusEl) padFocusEl.classList.remove('pad-focus');
+    padFocusEl = null;
+  }
+
+  function padMenuFocus(el) {
+    if (!el) return;
+    if (padFocusEl && padFocusEl !== el) padFocusEl.classList.remove('pad-focus');
+    padFocusEl = el;
+    el.classList.add('pad-focus');
+    try { el.focus({ preventScroll: true }); } catch (_) { el.focus(); }
+    el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+
+  function initPadMenuFocus() {
+    clearPadFocus();
+    if (typeof getActivePads !== 'function' || !getActivePads().length) return;
+    const overlay = document.querySelector('.overlay:not(.hidden)');
+    if (!overlay) return;
+    const btns = activeMenuButtons();
+    if (!btns.length) return;
+    const preferred = (appScreen === 'pause' && $('btnResume')) ||
+      btns.find((b) => b.classList.contains('btn-primary')) ||
+      btns.find((b) => /继续|开始|RESUME|START|PLAY/.test(b.textContent)) ||
+      btns[0];
+    padMenuFocus(preferred);
+  }
+
+  function padMenuNav(dir) {
+    if (padCapture) return;
+    const btns = activeMenuButtons();
+    if (!btns.length) return;
+    const cur = (padFocusEl && btns.includes(padFocusEl)) ? padFocusEl
+      : (btns.includes(document.activeElement) ? document.activeElement : null);
+    if (!cur) { padMenuFocus(btns[0]); sound.play('ui'); return; }
+    const cr = cur.getBoundingClientRect();
+    const cx = cr.left + cr.width / 2, cy = cr.top + cr.height / 2;
+    let best = null, bestScore = Infinity;
+    for (const b of btns) {
+      if (b === cur) continue;
+      const r = b.getBoundingClientRect();
+      const dx = (r.left + r.width / 2) - cx, dy = (r.top + r.height / 2) - cy;
+      let primary, perp;
+      if (dir === 'up') { primary = -dy; perp = Math.abs(dx); }
+      else if (dir === 'down') { primary = dy; perp = Math.abs(dx); }
+      else if (dir === 'left') { primary = -dx; perp = Math.abs(dy); }
+      else { primary = dx; perp = Math.abs(dy); }
+      if (primary < 6) continue;
+      const score = primary + perp * 2.2;
+      if (score < bestScore) { bestScore = score; best = b; }
+    }
+    if (!best) {
+      const idx = btns.indexOf(cur);
+      const step = (dir === 'down' || dir === 'right') ? 1 : -1;
+      best = btns[(idx + step + btns.length) % btns.length];
+    }
+    padMenuFocus(best);
+    sound.play('ui');
+  }
+
+  function padMenuConfirm() {
+    if (padCapture) return;
+    const btns = activeMenuButtons();
+    const el = (padFocusEl && btns.includes(padFocusEl)) ? padFocusEl
+      : (btns.includes(document.activeElement) ? document.activeElement : btns[0]);
+    if (el) { padMenuFocus(el); el.click(); return; }
+    if (appScreen === 'title') startSoloMode();
+    else if (appScreen === 'game') confirmGameStart();
+  }
+
+  function handlePadBack() {
+    if (appScreen === 'settings') closeSettings();
+    else if (appScreen === 'donate') closeDonate();
+    else if (appScreen === 'levelselect') closeLevelSelect();
+    else if (appScreen === 'pause') resumeGame();
+    else if (appScreen === 'cheat') closeCheatPanel();
+    else if (appScreen === 'duel') showTitle();
+  }
+
+  function dispatchPadGameAction(who, action) {
+    if (!game) return;
+    const n = who === 'p2' ? 2 : 1;
+    if (action === 'digLeft' || action === 'digRight') {
+      const d = action === 'digLeft' ? -1 : 1;
+      sound.init();
+      if (n === 2) { if (game.mode === 'duel') game.queueDig2(d); }
+      else game.queueDig(d);
+    } else if (action === 'switchCop' && n === 2 && game.mode === 'cop') {
+      game.copSwitch();
+    } else if (action === 'sprint' && n === 2 && game.mode === 'cop' && (game.state === 'playing' || game.state === 'ready')) {
+      game.copSprint();
+    } else if (action === 'suicide' && game.mode === 'duel') {
+      sound.init();
+      game.suicide(n);
+    }
+  }
+
+  function updatePadTest(pads, res) {
+    const el = $('padTestText');
+    if (!el) return;
+    let txt = '—';
+    if (pads.length) {
+      txt = pads.map((p) => {
+        const t = IN.padTokens(p);
+        const owner = res.p1.device === 'gamepad' && res.p1.padIndex === p.index ? 'P1'
+          : res.p2.device === 'gamepad' && res.p2.padIndex === p.index ? 'P2' : '空闲';
+        const dirs = [...t].filter((x) => x.startsWith('AXIS_') || x.startsWith('DPAD_')).map((x) => IN.tokenLabel(x, 'gamepad')).slice(0, 2);
+        const pressed = [...t].filter((x) => !x.startsWith('AXIS_') && !x.startsWith('DPAD_')).map((x) => IN.tokenLabel(x, 'gamepad')).slice(0, 6);
+        return `${owner} #${p.index + 1}${dirs.length ? ' [' + dirs.join(',') + ']' : ''}${pressed.length ? ' ' + pressed.join(',') : ''}`;
+      }).join('  |  ');
+    }
+    if (txt !== padTestLast) { padTestLast = txt; el.textContent = txt; }
+  }
+
+  function pollGamepads() {
+    if (!IN) return;
+    const pads = getActivePads();
+    const sig = pads.map((p) => p.index + ':' + p.id).join('|');
+    if (sig !== padStatusLast) { padStatusLast = sig; refreshPads(); }
+    const res = IN.resolveAssignments(inputCfg, pads);
+    const dirEdges = [];
+    const uiActions = new Set();
+    let confirmEdge = false;
+
+    for (const pad of pads) {
+      const tokens = IN.padTokens(pad);
+      const prev = padPrevTokens.get(pad.index) || new Set();
+      const edges = [...tokens].filter((t) => !prev.has(t));
+      padPrevTokens.set(pad.index, tokens);
+
+      if (padCapture && padCapture.scope.endsWith('.gamepad')) {
+        const hit = edges.find((t) => IN.isPadToken(t));
+        if (hit) { completeCapture(hit); return; } // 本帧不再把绑定按键当成游戏/菜单输入
+      }
+
+      const owners = [];
+      if (res.p1.device === 'gamepad' && res.p1.padIndex === pad.index) owners.push('p1');
+      if (res.p2.device === 'gamepad' && res.p2.padIndex === pad.index) owners.push('p2');
+      for (const who of owners) {
+        const map = inputCfg.bindings[who].gamepad;
+        const stack = padDirStacks[who];
+        const tokenToDir = Object.create(null);
+        for (const d of IN.DIRECTIONS) for (const t of (map[d] || [])) tokenToDir[t] = d;
+        for (let i = stack.length - 1; i >= 0; i--) if (!tokens.has(stack[i]) || !tokenToDir[stack[i]]) stack.splice(i, 1);
+        for (const t of edges) if (tokenToDir[t]) stack.push(t);
+        const dir = IN.dirFromStack(stack, map, pad.axes);
+        if (who === 'p1' && dir !== padDir1) { padDir1 = dir; applyInput(); }
+        if (who === 'p2' && dir !== padDir2) { padDir2 = dir; applyInput2(); }
+        if (appScreen === 'game' && game && edges.length) {
+          for (const a of IN.padPlayerActions(inputCfg, who, new Set(edges))) dispatchPadGameAction(who, a);
+        }
+      }
+
+      if (edges.length) {
+        const u = IN.padUIActions(inputCfg, new Set(edges));
+        if (appScreen === 'game') {
+          if (u.has('pause')) uiActions.add('pause');
+          if (u.has('confirm')) confirmEdge = true;
+        } else {
+          for (const a of u) {
+            uiActions.add(a);
+            if (a === 'confirm') confirmEdge = true;
+          }
+          for (const t of edges) {
+            const d = IN.dirFromStack([t], inputCfg.bindings.p1.gamepad, pad.axes);
+            if (d) dirEdges.push(d);
+          }
+        }
+      }
+    }
+    if (res.p1.device !== 'gamepad' && padDir1) { padDir1 = null; applyInput(); }
+    if (res.p2.device !== 'gamepad' && padDir2) { padDir2 = null; applyInput2(); }
+    for (const d of dirEdges) padMenuNav(d);
+    if (confirmEdge) padMenuConfirm();
+    if (uiActions.has('pause')) {
+      if (appScreen === 'game') pauseGame(false);
+      else if (appScreen === 'pause') resumeGame();
+    }
+    if (uiActions.has('back')) handlePadBack();
+    if (uiActions.has('retry') && (appScreen === 'game' || appScreen === 'pause')) restartLevel();
+    updatePadTest(pads, res);
   }
 
   /* ------------------------------------------------------------------ */
@@ -1788,6 +2353,7 @@
 
   function frame(now) {
     window.requestAnimationFrame(frame);
+    if (IN) pollGamepads();
 
     let dt = (now - lastFrame) / 1000;
     lastFrame = now;
@@ -1846,6 +2412,21 @@
       const lp = getPack(levelSelectPack);
       if (lp && lp.levels[selectedLevel]) R.drawStaticBoard(levelPreviewCtx, lp.levels[selectedLevel], uiTime);
     }
+  }
+
+  if (IN) {
+    window.LODE_PAD = {
+      getState: () => ({
+        config: IN.clone(inputCfg),
+        pads: padsCache.slice(),
+        resolved: IN.resolveAssignments(inputCfg, padsCache),
+        capture: padCapture ? { scope: padCapture.scope, action: padCapture.action } : null,
+        padDir1, padDir2,
+        screen: appScreen,
+      }),
+      refresh: refreshPads,
+      getGame: () => game,
+    };
   }
 
   if (document.readyState === 'loading') {

@@ -176,10 +176,13 @@ test('3.0 警察模式：切换后原警察交还 AI，会继续追击小偷', (
   assert.ok(old.x < oldX, '原警察恢复 AI 后向小偷（左侧）靠近');
 });
 
-test('3.0 警察模式：冲刺 1 秒加速约 1.5 倍，冷却 9 秒', () => {
+test('3.0 警察模式：冲刺 2 秒加速 2 倍，冷却 8 秒', () => {
   const rows = room(' &  0                      ');
   const g = startDual(rows, M.CopGame);
   const cop = g.cop;
+  assert.strictEqual(M.COP_SPRINT_TIME, 2.0);
+  assert.strictEqual(M.COP_SPRINT_MULT, 2.0);
+  assert.strictEqual(M.COP_SPRINT_CD, 8.0);
   // 普通速度 0.5 秒
   g.setInput2('right');
   step(g, 0.5);
@@ -194,9 +197,9 @@ test('3.0 警察模式：冲刺 1 秒加速约 1.5 倍，冷却 9 秒', () => {
   assert.strictEqual(g.copSprint(), false, '冲刺期间 / 冷却内不能再次冲刺');
   step(g, 0.5);
   const boosted = cop.x - 4;
-  assert.ok(boosted > normal * 1.35, `冲刺位移 ${boosted} 应明显大于普通位移 ${normal}`);
-  step(g, 0.55);
-  assert.strictEqual(g.copSprintT, 0, '1 秒后冲刺结束');
+  assert.ok(boosted > normal * 1.8, `冲刺位移 ${boosted} 应约为普通位移 ${normal} 的 2 倍`);
+  step(g, M.COP_SPRINT_TIME - 0.5 + 0.05);
+  assert.strictEqual(g.copSprintT, 0, '2 秒后冲刺结束');
   assert.strictEqual(g.copSprint(), false, '冷却中不能冲刺');
   step(g, M.COP_SPRINT_CD);
   assert.strictEqual(g.copSprintCd, 0);
@@ -251,7 +254,8 @@ test('3.0 警察模式：所有警察之间可互相穿越，不会碰撞后卡�
   ai.x = 14; ai.y = 14; ai.ox = 0; ai.oy = 0; ai.acc = 0; ai.state = 'left';
   r.x = 3; r.y = 14; r.ox = 0; r.oy = 0; r.state = 'stop'; r.fallGrace = 0;
   g.setInput2('right');
-  for (let i = 0; i < 48 && g.state === 'playing'; i++) g.update(DT);
+  // 2P 警察采用普通 AI 警察的原始速度（明显慢于小偷），给足穿越时间
+  for (let i = 0; i < 120 && g.state === 'playing'; i++) g.update(DT);
   g.setInput2(null);
   assert.strictEqual(g.state, 'playing');
   assert.ok(cop.x > 14, `P2 警察应穿过 AI 警察走到右侧，实际 x=${cop.x}`);
@@ -1071,6 +1075,83 @@ test('3.0 警察模式：434 关全部可以正常开局并模拟 3 秒不抛异
       g.setInput2('left');
       for (let k = 0; k < 180; k++) g.update(DT);
     }
+  }
+});
+
+test('3.1 警察模式：90 秒到时，场上 + 警察携带的全部宝箱归小偷，按关卡原有流程开梯逃脱', () => {
+  const g = startDual(exitRoom('&$0$                       '), M.CopGame);
+  assert.strictEqual(g.copTimeLeft, 90);
+  assert.strictEqual(g.copTimeoutDone, false);
+  assert.strictEqual(g.exitOpen, false);
+  const guard = g.guards[0];
+  const held = g.golds.find((x) => x.visible);
+  guard.gold = held;
+  held.visible = false;
+  guard.goldTimer = 10;
+  assert.strictEqual(g.golds.filter((x) => x.visible).length, 1);
+  g.copTimeLeft = 0.02;
+  step(g, 0.05);
+  assert.strictEqual(g.copTimeLeft, 0);
+  assert.strictEqual(g.copTimeoutDone, true);
+  assert.strictEqual(g.collected + g.lostGold, g.totalGold);
+  assert.strictEqual(g.golds.filter((x) => x.visible).length, 0);
+  assert.strictEqual(guard.gold, null);
+  assert.strictEqual(g.exitOpen, true);
+  assert.strictEqual(g.tile(1, 0), 'H');
+  assert.strictEqual(g.state, 'playing', '时间到不会直接判胜，小偷仍需爬梯逃脱');
+  g.runner.x = 1;
+  g.runner.y = 0;
+  g.runner.oy = 0;
+  g._detectCollision();
+  assert.strictEqual(g.state, 'winning');
+  assert.strictEqual(g.winner, 'thief');
+  assert.strictEqual(g.winReason, 'escape');
+  // 倒计时只触发一次
+  const before = g.collected;
+  step(g, 0.05);
+  assert.strictEqual(g.collected, before);
+});
+
+test('3.1 警察模式：等待玩家按键（ready）阶段不消耗 90 秒倒计时', () => {
+  const g = new M.CopGame(exitRoom('&$0$                       '), { rng: () => 0 });
+  step(g, E.INTRO_TIME + 0.02);
+  assert.strictEqual(g.state, 'ready');
+  step(g, 5);
+  assert.strictEqual(g.copTimeLeft, 90);
+  g.start();
+  step(g, 1);
+  assert.ok(g.copTimeLeft < 90 && g.copTimeLeft > 88);
+});
+
+test('3.1 警察模式：2P 切换到任意警察都使用普通 AI 警察原始速度，冲刺倍率保持不变', () => {
+  const g = startDual(room(' & 0        0              '), M.CopGame, { rng: () => 0 });
+  assert.strictEqual('COP_SPEED_FACTOR' in M, false, '不再使用 COP_SPEED_FACTOR');
+  const guardSpeed = E.PLAYER_SPEED_X * E.guardSpeedFactor(g.guards.length);
+  const dt = 0.01; // 单帧不足以走满一步，直接比较 acc 增速
+  for (const guard of g.guards) {
+    guard.hidden = false;
+    guard.state = 'left';
+    guard.stunT = 0;
+  }
+  for (let i = 0; i < g.guards.length; i++) {
+    while (g.cop !== g.guards[i]) {
+      g.copSwitchCd = 0;
+      assert.strictEqual(g.copSwitch(), true);
+    }
+    const cop = g.cop;
+    cop.acc = 0;
+    g.copSprintT = 0;
+    g._copTick(dt);
+    assert.ok(Math.abs(cop.acc - guardSpeed * dt) < 1e-9,
+      `警察 #${i} 普通速度 ${cop.acc / dt} 应等于普通 AI 警察 ${guardSpeed}`);
+
+    cop.acc = 0;
+    g.copSprintT = M.COP_SPRINT_TIME;
+    g._copTick(dt);
+    assert.ok(Math.abs(cop.acc - guardSpeed * M.COP_SPRINT_MULT * dt) < 1e-9,
+      `警察 #${i} 冲刺速度应为 ${M.COP_SPRINT_MULT} 倍普通警察速度`);
+    g.copSprintT = 0;
+    cop.acc = 0;
   }
 });
 

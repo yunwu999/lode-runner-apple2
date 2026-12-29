@@ -2,13 +2,15 @@
 
 一个纯前端、零依赖、零构建的《淘金者》（Lode Runner）网页游戏：**固定 28 × 16 格棋盘，所有内容永远显示在同一屏内，没有任何卷轴或滚动**；**画面与角色造型按 B 站 Apple II 原版实机录像（BV1Gy4y1W7Vv）逐像素对齐**，并使用 LodeRunner_TotalRecall 的 APPLE2 主题精灵与音效作为第一手参考；**434 张关卡全部来自原版与既有同人关卡集，没有一张是程序生成的**。
 
-![版本](https://img.shields.io/badge/version-3.0-ff6a13) ![关卡数](https://img.shields.io/badge/levels-434%20%2F%205%20packs-1f8fff) ![deps](https://img.shields.io/badge/dependencies-0-ff6a13) ![build](https://img.shields.io/badge/build-none-93a7bf) ![license](https://img.shields.io/badge/license-Non--Commercial-93a7bf)
+![版本](https://img.shields.io/badge/version-3.1-ff6a13) ![关卡数](https://img.shields.io/badge/levels-434%20%2F%205%20packs-1f8fff) ![deps](https://img.shields.io/badge/dependencies-0-ff6a13) ![build](https://img.shields.io/badge/build-none-93a7bf) ![license](https://img.shields.io/badge/license-Non--Commercial-93a7bf)
 
 > **版权与使用限制（请先阅读）**：本项目是作者（云雾）作为一名学生出于个人兴趣开发的**非商业学习作品**，与《淘金者 / Lode Runner》原权利人无关联，也未获其授权或背书。**未经作者书面授权，禁止将本项目的全部或部分内容用于任何商业开发与应用**（销售、付费下载、广告或内购变现、商业课程、嵌入商业产品等）；欢迎个人学习、免费游玩与非商业分享。完整声明见 [`LICENSE`](LICENSE)，游戏内「设置与说明 → 版权声明」同步展示。
 
+> **3.1 更新（手柄控制 + 自定义键位，本地完成并通过真实蓝牙 PS5 DualSense 实测；线上仍为 3.0 定版，待确认后发布）**：1P / 2P 均可使用手柄控制角色；设置页新增「**手柄与自定义键位**」面板，可选择**双键盘 / 双手柄 / P1 手柄 + P2 键盘 / P1 键盘 + P2 手柄**四种设备方案（也可逐玩家独立指定手柄编号或 P1「自动」），**键盘键位与手柄键位均可按玩家与动作自定义**（含方向、左右挖坑、切换警察、冲刺、原地重生以及暂停 / 确认 / 返回 / 重开），支持冲突自动解除、恢复默认、实时按键测试条与手柄菜单导航；**默认键位与 3.0 完全一致**，`engine.js` 一字未改，单人模式逻辑零改动。手柄优先走浏览器原生 **Gamepad API（standard mapping）**；针对 Windows 蓝牙 PS5 DualSense 未被标准接口暴露的情况，新增 `hidpad.js` **内置 WebHID 免驱动适配层**（设置页「连接 PS5 手柄」按钮，一次授权后自动重连，打开后 Chrome 亦会同步暴露原生标准手柄，已做去重避免同一只手柄被计为两只）。实测：十字键 → 让角色从 x=14 走到 19、□/○ 挖坑、OPTIONS 暂停均正常。详见下文「手柄与自定义键位」。
+>
 > **3.0 更新（定版，已发布到 GitHub Pages）**：新增两个**双人对战模式**，**单人模式的逻辑与界面完全冻结不变**（`engine.js` 一字未改，双人规则全部写在新增的 `modes.js` 里，用子类继承 `Game`；单人仍是原来的 `E.Game`，`tests/engine.test.js` 38 项回归全过）。首页改版为「单人 / 警察模式 / 双小偷模式 / 设置」四个入口，第二页选关；设置页集中键位、速度、音效、全屏与三种模式规则，并新增**版权声明**与**支持作者（捐助）**页面（中英文双语，见下文「支持作者」）。
 > - **首页改版**：第一页只保留标志 + 一句简介 + 三个入口（**单人模式** / **警察模式** / **双小偷模式**）+ 设置按钮；点入口后在**第二页选择关卡**（顶部模式条标明本局模式，点「开始」才开局）。键位、速度、音效、全屏与三种模式的规则说明统一放在**「设置与说明」页面**（首页 `SETTINGS` 或暂停面板 `GUIDE` 进入）。
-> - **警察模式**：1 号玩家仍扮演原来的小偷（白色，**3 条命**）；2 号玩家开局随机成为地图上的一名警察，**显示为红色**，用 `I J K L` 自由移动追击小偷。跑动中随时按 `H` 切换到下一名可用警察（被切换到的变红，1.2 秒冷却）；按 `空格` 冲刺 1 秒（速度 ×1.5，冷却 9 秒）。**所有警察之间可以互相穿越**（`CopGame.guardAt` 对 AI 与玩家控制的警察都不再互相阻挡，不会撞在一起卡住）；**警察不能挖洞**（旧版 `U / O` 凿洞已取消）。红色警察或 AI 警察抓到小偷、或被合拢的砖块夹住，小偷就**扣 1 条命并从关卡上方随机位置跳下重生**（1.2 秒无敌闪烁，洞口复原、守卫复位、冲刺与切换冷却清零）；**3 条命全部耗尽**才判警察胜（`COP WIN`）；小偷收齐金块并爬到顶行逃脱 → 小偷胜（`THIEF WIN`）。
+> - **警察模式**：1 号玩家仍扮演原来的小偷（白色，**3 条命**）；2 号玩家开局随机成为地图上的一名警察，**显示为红色**，用 `I J K L` 自由移动追击小偷。跑动中随时按 `H` 切换到下一名可用警察（被切换到的变红，1.2 秒冷却）；按 `空格` 冲刺 2 秒（速度 ×2，冷却 8 秒）。**所有警察之间可以互相穿越**（`CopGame.guardAt` 对 AI 与玩家控制的警察都不再互相阻挡，不会撞在一起卡住）；**警察不能挖洞**（旧版 `U / O` 凿洞已取消）。红色警察或 AI 警察抓到小偷、或被合拢的砖块夹住，小偷就**扣 1 条命并从关卡上方随机位置跳下重生**（1.2 秒无敌闪烁，洞口复原、守卫复位、冲刺与切换冷却清零）；**3 条命全部耗尽**才判警察胜（`COP WIN`）；小偷收齐金块并爬到顶行逃脱 → 小偷胜（`THIEF WIN`）。**每关限时 90 秒**（顶部状态条倒计时，等待按键阶段不计时；按 Enter / Space 或手柄 ○ 确认也会正式开局启动倒计时）：时间到仍未被抓到，则场上剩余宝箱与**警察身上携带的宝箱**全部直接归小偷并立即开启关底逃生梯，小偷爬到顶行逃脱即获胜（不会自动判胜）。
 > - **双小偷模式**：两名小偷随机出生在不同位置（**P1 白色、P2 绿色**，橙色是 AI 警察），地面（所有可站立格）铺满宝箱，限时 90 秒，宝箱多者胜。**出生点筛选**：只从「可自由移动」的格子里选（左右或向下能走到至少 `DUEL_MOBILE_MIN = 12` 格、或能爬梯向上），尽量避免生成在砖缝 / 死坑里；重生点同样优先选可移动的顶部平台格。**自杀按钮**：卡在无法移动的位置时，按 `B`（P1）/ `N`（P2）或点顶部状态条上的「重生」按钮即可**立刻在随机位置重生**（2 秒冷却，不扣宝箱，带 1.5 秒无敌）。**相撞抢宝箱**：两人撞在一起时，宝箱少的一方从多的一方抢走 1 个并互相弹开、硬直 0.28 秒（2 秒冷却；数量相同只弹开）。被警察抓到或掉进洞里被合拢封住 → **掉落 1 个宝箱**回场地、1 秒后从顶部「重生层」平台随机位置重生并带 1.5 秒无敌，生命无限；警察沿用单人 AI 追击最近的小偷（同距优先追领先者），但不捡宝箱。宝箱抢光或时间到即结算。
 > - 界面：双人模式顶部常驻状态条（警察模式：金块 / 生命 n/3 / 警察编号 / 冲刺冷却 / 键位；双小偷模式：双方宝箱数、倒计时、P2 绿色、卡住时的「重生」按钮与冷却倒计时），舞台自动下移让出顶部黑边、不遮挡棋盘顶行；事件气泡（切换、冲刺、抢宝箱、被抓、原地重生、上方重生）；专属结算面板（`COP WIN / THIEF WIN`、`P1 WIN / P2 WIN / DRAW`）与暂停面板数据；双人模式不启用秘籍、不写入单人进度。
 > - **定版补充（已上线）**：真实收款信息已配置——支付宝收款码 `assets/alipay-qr.png`（582×582，由作者收款码海报裁切，单文件版构建时自动内联为 data URI）与 PayPal `https://paypal.me/135817`；**首页最下方**新增「♥ 喜欢这个游戏？支持作者 · 请求捐助 / SUPPORT THE DEVELOPER」入口（`#btnHomeDonate`），点击直达捐助页，返回按钮 / `Esc` 回到首页（从设置页进入则回到设置页）。
@@ -76,11 +78,35 @@
 | 移动 / 爬梯 / 爬绳 / 松手 | `←` `→` `↑` `↓` 或 `W` `A` `S` `D` | `I` 上 · `J` 左 · `K` 下 · `L` 右 |
 | 向左挖坑 / 向右挖坑 | `Z`（或 `,`） / `X`（或 `.`） | `U` 左挖 / `O` 右挖（仅双小偷模式；警察不能挖洞） |
 | 警察模式：切换到下一名警察 | — | `H`（1.2 秒冷却，被切换到的警察变红） |
-| 警察模式：冲刺 1 秒（×1.5 速度） | — | `空格`（冷却 9 秒） |
+| 警察模式：冲刺 2 秒（×2 速度） | — | `空格`（冷却 8 秒） |
 | 双小偷模式：卡住时原地重生 | `B`（或点状态条上 P1 的「重生」按钮） | `N`（或点状态条上 P2 的「重生」按钮），2 秒冷却 |
 | 暂停 / 重开本关 / 返回首页 | `P` / `Esc` 暂停，`R` 重开，暂停面板可返回首页 | 同左（暂停、重开为全局键） |
 
 双人模式下 `L` 不再触发选关，`Enter / 空格` 在结算面板里是「再来一局」；秘籍序列与单人进度读写对双人模式全部关闭。键位常驻显示在顶部状态条里，触屏设备不显示开局文字提示。
+
+### 手柄控制与自定义键位（3.1 新增）
+
+打开「设置与说明」（首页 `SETTINGS` 或暂停面板 `GUIDE`），在速度 / 音效 / 全屏下方即是「**手柄与自定义键位**」面板：
+
+- **连接状态**：自动显示已连接手柄的名称（如 DualSense / Xbox Wireless Controller）；没有手柄时给出提示，连上手柄后按任意键即可唤醒浏览器识别。旁边新增「**连接 PS5 手柄**」按钮（仅 Chrome / Edge 的 localhost 或 https 下可用）：点一次授权 DualSense 后，通过内置 WebHID 适配层直接读取蓝牙原始报告，**不需要 DS4Windows 等任何驱动**，授权会记住，下次打开页面自动连接；若浏览器随后也暴露了原生标准接口，会自动去重，只按一只手柄计算。下方「实时测试 / TEST」会实时显示当前手柄编号、方向、按下的按钮以及它分配给了 P1 还是 P2。
+- **设备分配**：快捷预设 **双键盘**（默认，与 3.0 完全一致）/ **双手柄**（P1 手柄 1 + P2 手柄 2）/ **P1 手柄 + P2 键盘** / **P1 键盘 + P2 手柄**；也可以分别给 P1、P2 独立选择「键盘 / 自动（P1 专用，取第一只手柄）/ 手柄 1 / 手柄 2 …」。手柄断开后自动回退键盘，不会卡死。
+- **键位自定义**：点击任一动作按钮进入「请按键…」捕获态，按新键盘键或新手柄按钮即可绑定（`Esc` 取消）；同一玩家、同一设备内若与别的动作冲突，会自动解除原绑定并给出提示。分 P1、P2 与「通用（菜单 / 暂停）」三组，每组都可在键盘 / 手柄两列之间切换查看与修改；「恢复默认键位」一键还原且保留设备分配。配置保存在 `localStorage` 的 `lode_runner_input_v1`（与游戏进度分开，坏数据自动回退默认）。
+- **手柄菜单操作**：十字键 / 左摇杆的**上下左右**在菜单界面移动**可见的黄色光标**（四方向就近空间导航，打开暂停等弹窗时光标默认落在「继续游戏 / RESUME」上）；**`B / ○` 确认**（点击当前光标选项），**`A / ×` 取消 / 返回**（暂停界面即继续游戏），`START / OPTIONS` 暂停 / 继续。对局中 `B / ○` 仍是挖右（按界面分层处理）；旧版保存的 UI 手柄配置会自动迁移为 ○ 确认 / × 取消（若已自定义则不覆盖）。
+- **默认手柄键位**（Gamepad API `standard` 映射，Xbox / PS5 DualSense / Switch Pro 按物理位置对应）：
+
+| 动作 | 手柄默认（P1 / P2 相同） |
+| --- | --- |
+| 移动 / 爬梯 / 爬绳 | 左摇杆（死区 0.4）或十字键 |
+| 向左挖坑 / 向右挖坑 | `X / □` / `B / ○` |
+| 确认 / 重试 | `A / ×` |
+| 切换警察（P2 · 警察模式） | `Y / △` 或 `LB / L1` |
+| 冲刺（P2 · 警察模式） | `RB / R1` 或 `RT / R2` |
+| 原地重生（双小偷模式） | `BACK / SHARE` 或 `LT / L2` |
+| 暂停 / 继续 | `START / OPTIONS` |
+| 返回 / 取消（菜单中） | `B / ○` 或 `BACK / SHARE` |
+
+- **驱动说明**：首选浏览器原生 Gamepad API，**无需项目自带驱动**；绝大多数 Xbox / PS5 / Switch Pro 手柄即插即用（PS5 手柄在 Windows 11 蓝牙下按一下手柄按键才会被浏览器暴露）。若原生接口未暴露 DualSense，可在设置页点「连接 PS5 手柄」走内置 `hidpad.js` WebHID 免驱动直连（Windows 蓝牙报告 `0x01 / 77B` 与通用 `0x31 / 78B` 均已支持）；若仍不被识别，可用 GitHub 开源工具 `DS4Windows`、`x360ce`、`AntiMicroX`（或 `ViGEmBus`）将其映射为 Xbox 360 标准手柄（XInput）。
+- **秘籍**：仅键盘物理方向键 + `B` / `A` 可触发，手柄输入不会误触发；自定义键位后秘籍序列仍保持固定。
 
 ### 双人模式规则与平衡设计（3.0 新增）
 
@@ -88,8 +114,8 @@
   - **警察互穿**：`CopGame.guardAt()` 对所有警察查询一律返回 `null`，AI 寻路、AI 下落判定与玩家移动都不再把其他警察当成障碍——AI 警察可以直接走过静止的 P2 警察所在格，两名警察迎面相遇也会互相穿过，不会撞在一起卡住。
   - **取消挖洞**：3.0 调整版删除了警察的凿洞能力（`copDig / copDigLeft / COP_DIG_MAX` 全部移除，`U / O` 在警察模式不再有任何效果，状态条也不再显示挖洞次数）。
   - **切换（`H`）**：循环选中下一名「可行动」的警察（跳过被困 / 重生中 / 已埋的），被选中者立刻变红由 P2 控制，原警察交还 AI。冷却 1.2 秒，防止在多名警察间瞬移围堵。
-  - **冲刺（`空格`）**：1 秒内速度 ×1.5，冷却 9 秒，用于最后关头的直线追击或绕过梯子包抄。
-  - **速度平衡**：被 P2 操控的红色警察移动速度是小偷的 `0.95×`，比 AI 警察（随数量减速到 2/3、1/2…）更快但略慢于小偷，所以单靠追追不上、必须用冲刺与切人配合。
+  - **冲刺（`空格`）**：2 秒内速度 ×2，冷却 8 秒，用于最后关头的直线追击或绕过梯子包抄。
+  - **速度平衡**：无论切换到哪一名警察，被 P2 操控的红色警察都使用**与普通 AI 警察完全相同的原始速度**（`E.PLAYER_SPEED_X × E.guardSpeedFactor(guards.length)`，随场上警察数量变化），比小偷慢，必须靠冲刺与切人配合追击；冲刺为 2 秒 ×2、冷却 8 秒。
   - **3 条命与上方重生**：红色警察或 AI 警察抓到小偷、小偷被合拢的砖块夹住，都只**扣 1 条命**；还有剩余生命时，小偷立刻**从关卡上方随机位置生成并跳下**（前 5 行中挑选下方有落脚点的空位，优先可站立平台；重生后 1.2 秒无敌闪烁，期间警察碰不到他；同时洞口复原、所有守卫回到出生点、冲刺与切换冷却清零，已吃的金块保留）。**3 条命全部耗尽**才判警察胜（`COP WIN`，`winReason = 'lives'`）；红色警察抓到与 AI 抓到在扣命规则上完全一致，不存在「AI 抓到直接输」。
   - **胜负**：小偷 3 条命耗尽 → 警察胜（`COP WIN`）；小偷收齐金块并爬到顶行 → 小偷胜（`THIEF WIN`）。
 - **双小偷模式（`ThiefDuelGame`，`mode='duel'`）**：两名小偷同时在场，随机出生在不同位置（**P1 白色、P2 绿色**，橙色仍是 AI 警察）。地面所有可站立格都铺上宝箱（每关至少 12 个，不足时补到 48 个），限时 **90 秒**，宝箱多者胜；宝箱被抢光或时间到立即结算。
@@ -185,22 +211,26 @@
 ## 技术结构
 
 ```
-index.html          页面结构：舞台 canvas、工具栏（含秘籍徽标）、触屏键、首页（标志 + 简介 + 单人 / 警察模式 / 双小偷模式 / 设置入口 + 最下方「支持作者 · 请求捐助」链接 `#btnHomeDonate` + 右下角版本署名）、选关页（模式条 + 关卡集标签 + 关卡网格 + 预览 + 开始按钮）、设置与说明页（速度 / 音效 / 全屏 + 键位 + 三种模式规则卡片 + 版权声明 + 支持作者卡片）、支持作者捐助页 `#ovDonate`（中英双语：支付宝收款码 / PayPal）、暂停 / 秘籍面板 / 失败 / 通关覆盖层 / 双人状态条 / 双人结算面板
-style.css           全部界面样式与响应式（首页、选关页、设置页、版权与支持卡片、捐助页、宽屏竖排工具栏、触屏横屏让出控制区、触屏竖屏提示位置、矮窗口 / 横屏手机下选关与捐助弹窗压缩、双人状态条与舞台让位等）
+index.html          页面结构：舞台 canvas、工具栏（含秘籍徽标）、触屏键、首页（标志 + 简介 + 单人 / 警察模式 / 双小偷模式 / 设置入口 + 最下方「支持作者 · 请求捐助」链接 `#btnHomeDonate` + 右下角版本署名）、选关页（模式条 + 关卡集标签 + 关卡网格 + 预览 + 开始按钮）、设置与说明页（速度 / 音效 / 全屏 + 手柄与自定义键位面板 `#padPanel` + 键位 + 三种模式规则卡片 + 版权声明 + 支持作者卡片）、支持作者捐助页 `#ovDonate`（中英双语：支付宝收款码 / PayPal）、暂停 / 秘籍面板 / 失败 / 通关覆盖层 / 双人状态条 / 双人结算面板
+style.css           全部界面样式与响应式（首页、选关页、设置页、手柄与键位面板 `.settings-pad`、版权与支持卡片、捐助页、宽屏竖排工具栏、触屏横屏让出控制区、触屏竖屏提示位置、矮窗口 / 横屏手机下选关与捐助弹窗压缩、双人状态条与舞台让位等）
 levels.js           434 关数据 + 5 个关卡集的元信息（IIFE 挂到 window.LODE_PACKS，同时支持 module.exports）
 engine.js           纯逻辑规则引擎（无 DOM，可在 Node 中直接测试）；3.0 起冻结不改（与 2.5 逐字节一致），双人模式以子类扩展
 modes.js            3.0 双人模式规则：CopGame（警察模式）/ ThiefDuelGame（双小偷模式），继承 engine.js 的 Game，挂 window.LodeModes 并支持 module.exports
 render.js           画布渲染：手绘精灵、图块两遍绘制（砖块 → 不透明梯子/绳索）、洞、HUD、横幅、转场、选关静态预览、双人 HUD（P1 白 / P2 绿，警察模式无敌闪烁）
 audio.js            WebAudio 实时音效合成（含 3.0 的 copSwitch / copSprint / steal / copWin / duelWin）
 donate.js           捐助页配置（作者维护，当前为真实收款信息）：`alipayQr: 'assets/alipay-qr.png'` 支付宝收款码、`paypal: 'https://paypal.me/135817'` PayPal 收款链接、`kofi` 可选；留空或图片缺失时界面自动显示「即将补充 / 即将开通」占位
-main.js             界面状态机（首页 → 选关页 → 开局）、输入（含 P2 键位与 B / N 自杀重生）、存档、固定步长主循环、全屏、设置页、捐助页（`openDonate(returnTo) / closeDonate / renderDonate`，校验 https 链接与图片路径；首页底部链接与设置页按钮均可进入，`donateReturn` 记录返回首页或设置页）、双人状态条与结算面板
+hidpad.js           3.1 DualSense WebHID 免驱动适配层：解析 Windows 蓝牙紧凑报告（reportId 0x01 / 77B）与通用完整报告（0x31 / 78B），输出标准 Gamepad 形状对象；授权持久化后自动重连；挂 window.LodeHidPad 并支持 module.exports
+input.js            3.1 输入绑定与手柄轮询（纯逻辑，无 DOM 依赖，可在 Node 测试）：默认键位（与 3.0 逐项一致）、`localStorage` 读写与校验（`lode_runner_input_v1`）、冲突检测、Gamepad API standard mapping 解析、死区与上升沿、设备分配与断连回退；挂 window.LodeInput 并支持 module.exports
+main.js             界面状态机（首页 → 选关页 → 开局）、输入（含动态键位映射与手柄轮询 `pollGamepads` / 统一动作分发 / `LODE_PAD` 调试接口）、存档、固定步长主循环、全屏、设置页、手柄与键位自定义面板、捐助页（`openDonate(returnTo) / closeDonate / renderDonate`，校验 https 链接与图片路径；首页底部链接与设置页按钮均可进入，`donateReturn` 记录返回首页或设置页）、双人状态条与结算面板
 LICENSE             版权与使用声明（中英双语）：非商业学习作品、禁止未授权商业开发与应用、关卡与第三方内容说明、免责声明
 assets/fonts/       Press Start 2P 字体与 OFL 许可
 assets/alipay-qr.png 支付宝收款码（582×582，105,565 字节，由作者收款码海报裁切，仅保留二维码本体与白边）
 assets/favicon.svg  站点图标
 tests/engine.test.js 引擎逻辑测试（单人冻结回归，38 项）
 tests/modes.test.js  双人模式逻辑测试（42 项）
-tools/build_single.py 单文件离线版打包脚本（生成 lode-runner-apple2.html，脚本顺序含 modes.js 与 donate.js；存在 assets/alipay-qr.* 时自动把收款码内联为 data URI）
+tests/input.test.js  3.1 输入绑定与手柄逻辑测试（11 项）
+tests/hidpad.test.js 3.1 WebHID 原始报告解析测试（7 组）
+tools/build_single.py 单文件离线版打包脚本（生成 lode-runner-apple2.html，脚本顺序含 modes.js、donate.js、hidpad.js 与 input.js；存在 assets/alipay-qr.* 时自动把收款码内联为 data URI）
 ```
 
 ### 规则引擎 `engine.js`
@@ -217,9 +247,9 @@ tools/build_single.py 单文件离线版打包脚本（生成 lode-runner-apple2
 ### 双人模式 `modes.js`（3.0）
 
 - **冻结单人的实现方式**：`engine.js` 一字不改（与 `versions/2.5/engine.js` 逐字节一致，SHA-256 `30a960e4…5549`），`modes.js` 通过 `class CopGame extends E.Game`、`class ThiefDuelGame extends E.Game` 继承并只覆写需要变化的方法，其余全部 `E.Game.prototype.*` 复用（`_runnerTick / _aiMoveGuard / _guardStep / _aiFalling / _updateHoles / _makeGuard` 等）；`render.js` 的单人绘制路径逐像素不变，只在 `mode === 'cop' | 'duel'` 时走新增分支。单人模式仍是原始的 `E.Game`（没有 `mode` 字段），因此首页改版只改了入口与选关流程，开局后的一切实现在 2.5 里原封不动。
-- **共享常量**：`COP_LIVES = 3`、`COP_SPEED_FACTOR = 0.95`、`COP_SPRINT_TIME = 1.0`、`COP_SPRINT_MULT = 1.5`、`COP_SPRINT_CD = 9.0`、`COP_SWITCH_CD = 1.2`、`COP_INVULN_TIME = 1.2`、`DUEL_TIME_LIMIT = 90`、`DUEL_RESPAWN_TIME = 1.0`、`DUEL_INVULN_TIME = 1.5`、`DUEL_BUMP_CD = 2.0`、`DUEL_BUMP_STUN = 0.28`、`DUEL_STEAL = 1`、`DUEL_MIN_GOLD = 12`、`DUEL_SUICIDE_CD = 2.0`、`DUEL_MOBILE_MIN = 12`。旧版的 `COP_DIG_MAX / COP_DIG_LOCK / copDig / copDigLeft / copDigLock / _copCatch` 已全部删除。
+- **共享常量**：`COP_LIVES = 3`、`COP_TIME_LIMIT = 90`、`COP_SPRINT_TIME = 2.0`、`COP_SPRINT_MULT = 2.0`、`COP_SPRINT_CD = 8.0`、`COP_SWITCH_CD = 1.2`、`COP_INVULN_TIME = 1.2`、`DUEL_TIME_LIMIT = 90`、`DUEL_RESPAWN_TIME = 1.0`、`DUEL_INVULN_TIME = 1.5`、`DUEL_BUMP_CD = 2.0`、`DUEL_BUMP_STUN = 0.28`、`DUEL_STEAL = 1`、`DUEL_MIN_GOLD = 12`、`DUEL_SUICIDE_CD = 2.0`、`DUEL_MOBILE_MIN = 12`。旧版的 `COP_DIG_MAX / COP_DIG_LOCK / copDig / copDigLeft / copDigLock / _copCatch` 已全部删除。
 - **模块级工具函数**（导出到 `window.LodeModes` 供测试）：`topStandRow(game, exclude, accept)` 从顶行向下找第一行「空位且下方可落脚」的格；`isMobileCell(game, x, y, minSize)` 以有向可达搜索（左右 / 向下，仅 `H` 可上）判断站在该格能否走到至少 `minSize` 个格。
-- **`CopGame`**：`copIndex / cop / copSwitchCd / copSprintT / copSprintCd`；`guardAt(x, y, exclude)` 对所有警察查询一律返回 `null`（**警察互穿**，AI 寻路 / AI 下落 / 玩家移动都不再被其他警察阻挡）；`_initCop()` 设 `lives = COP_LIVES`、`runner.invulnT = 0`；`_detectCollision()` 被合拢砖块夹住 → `_killRunner('brick')`，无敌期内跳过警察接触，红色警察与 AI 警察碰到都只 → `_killRunner('guard')`；`afterThiefDeath()` 扣 1 条命，耗尽 → `state='over'; winner='cop'; winReason='lives'` 并发 `duelEnd`，否则 `respawnThief()`；`_pickTopSpawn()` 在前 5 行（`y ≤ min(4, ROWS-2)`）随机挑空位（下方须是 `' ' | '-' | 'X'` 以自然下落），无合适格时退回 `topStandRow`；`respawnThief()` 复原所有洞口、把守卫复位到 `guardStarts`、置 `state='fallR'`、`fallGrace`、`invulnT = COP_INVULN_TIME`，清冲刺 / 切换冷却并发 `respawn { x, y }`；`copSwitch()` 循环找下一名可行动警察，`copSprint()` 进入 1 秒加速；`_copTick` 以 `COP_SPEED_FACTOR × 小偷速度` 推进、冲刺时再乘 `COP_SPRINT_MULT`；`_aiTick` 跳过被控警察的 AI 移动（爬出坑仍交给 AI）；`_win()` 重写为 `winner = 'thief', winReason = 'escape'` 后调父类；`summary()` 返回 `{ mode, winner, reason, gold, totalGold, lives, score, copIndex, guardCount }`。
+- **`CopGame`**：`copIndex / cop / copSwitchCd / copSprintT / copSprintCd`；`guardAt(x, y, exclude)` 对所有警察查询一律返回 `null`（**警察互穿**，AI 寻路 / AI 下落 / 玩家移动都不再被其他警察阻挡）；`_initCop()` 设 `lives = COP_LIVES`、`runner.invulnT = 0`；`_detectCollision()` 被合拢砖块夹住 → `_killRunner('brick')`，无敌期内跳过警察接触，红色警察与 AI 警察碰到都只 → `_killRunner('guard')`；`afterThiefDeath()` 扣 1 条命，耗尽 → `state='over'; winner='cop'; winReason='lives'` 并发 `duelEnd`，否则 `respawnThief()`；`_pickTopSpawn()` 在前 5 行（`y ≤ min(4, ROWS-2)`）随机挑空位（下方须是 `' ' | '-' | 'X'` 以自然下落），无合适格时退回 `topStandRow`；`respawnThief()` 复原所有洞口、把守卫复位到 `guardStarts`、置 `state='fallR'`、`fallGrace`、`invulnT = COP_INVULN_TIME`，清冲刺 / 切换冷却并发 `respawn { x, y }`；`copSwitch()` 循环找下一名可行动警察，`copSprint()` 进入 2 秒 ×2 加速；`_copTick` 以 `E.PLAYER_SPEED_X × E.guardSpeedFactor(this.guards.length)`（与普通 AI 警察一致）推进、冲刺时再乘 `COP_SPRINT_MULT`；`_aiTick` 跳过被控警察的 AI 移动（爬出坑仍交给 AI）；`_win()` 重写为 `winner = 'thief', winReason = 'escape'` 后调父类；`summary()` 返回 `{ mode, winner, reason, gold, totalGold, lives, score, copIndex, guardCount }`。
 - **`ThiefDuelGame`**：第二名小偷 `runner2`（字段同 `runner`，另有 `id / gold / invulnT / respawnT / bumpT / suicideCd`）；`setInput2(dir)`、`queueDig2(dir)` 写入 `input2 / digBuffer2`，`_tickThief(which, dt)` 临时替换 `this.runner / inputKey / digBuffer` 后调用父类 `_runnerTick`，硬直（`bumpT > 0`）期间两名小偷的移动与挖坑输入都被锁住；`_initDuel()` 的出生池 = `standCells()` 去掉重生层并逐格过 `isMobileCell`（不足 2 个时逐级放宽），`makeThief` 带 `suicideCd: 0`；`_topStandRow(exclude)` 找到顶部第一层可站立空位，`_initDuel` 据此设 `respawnRow`（不铺宝箱、不作出生点）；`suicide(which)` 在 `ready` 时先 `_wake()`，`playing` 且该小偷存活、冷却为 0 时把 `suicideCd = DUEL_SUICIDE_CD`、清 `bumpT` 并 `_respawnThief(t, true)`（返回 `true`），否则返回 `false`；`_respawnThief(t, suicide)` 优先 `topStandRow(…, isMobileCell)`，否则 `topStandRow(…)`，置 `state='stop'`、`invulnT = DUEL_INVULN_TIME` 并发 `duelRespawn { player, x, y, suicide }`；`_killThief(t, cause)` 掉落 1 个宝箱（`gold -= 1` 并 `_dropThiefGold` 放回原地，`totalGold` 不变）后 1 秒重生；`_bumpThieves` 实现相撞抢宝箱（`DUEL_STEAL`）与双方弹开硬直；`_duelCollisions(dt)` 负责吃宝箱计分、被合拢砖封住死亡、AI 警察抓捕（沿用 2.5 / 2.6 爬梯豁免判定）、相撞、抢光 / 超时结算；`_pickTarget(g)` 让 AI 追最近的小偷（同距追宝箱多者）；`_buryGuard` 把守卫携带的宝箱放回原地；`_checkExit` 置空；`_endDuel(reason)` 置 `state = 'over'` 并发 `duelEnd`；`summary()` 返回 `{ mode, winner, reason, p1, p2, p1Score, p2Score, timeLeft, totalGold }`（`winner` 为 `'p1' | 'p2' | 'draw'`）。
 - **事件**：`copSwitch / copSprint / steal / duelDie / duelRespawn / duelEnd`（以及警察模式里 `respawn`），由 `main.js` 的 `handleGameEvent` 转成音效、气泡与结算面板；`duelRespawn` 带 `suicide: true` 时气泡为「P? 原地重生」，普通重生为「小偷从上方重生 · 剩余 n 条命」。
 - **界面层关键点**：`gameMode`（`'solo' | 'cop' | 'duel'`）；首页 `#btnStart`（单人）/ `#btnCopMode`、`#btnDuelMode`（双人）/ `#btnSettings`（设置）→ `openLevelSelect(returnTo, mode)` 打开第二页选关（`#levelModeBar` 显示 `SOLO / COP MODE / GOLD DUEL` 与说明，`#btnPlayLevel` 文案带模式名）→ `startLevelFromSelect()` 按模式开局；`keyDirs2 = { KeyI: 'up', KeyJ: 'left', KeyK: 'down', KeyL: 'right' }` 与独立方向栈 `keyDirStack2`；`KeyB / KeyN` 仅在 `duel` 调用 `game.suicide(1 | 2)`，`KeyU / KeyO` 仅在 `duel` 调用 `queueDig2`；`refreshDuelBar()` 生成状态条 DOM 并由 `syncDualLayout()` 把 `--duel-reserve` 写成状态条实际底边 + 8px，`style.css` 用 `calc(50% + var(--duel-reserve) / 2)` 让舞台精确下移；`showDuelResult(data)` / `duelAgain()` 控制结算面板；`body.dual-mode` 下隐藏 `CHEAT` 徽标与 `run-tag`、关闭秘籍序列与单人存档写入。设置页由 `openSettings(returnTo)` / `closeSettings()` 管理，`refreshSpeedUI / refreshSoundUI / refreshFullUI` 同步速度、音效与全屏按钮状态。
@@ -258,7 +288,7 @@ node tests/modes.test.js    # 3.0 双人模式（调整版），42 项
 
 `modes.test.js` 共 42 项，全部通过（3.0 双人模式调整版，不触碰 `engine.js`）：
 
-- **警察模式**：随机成为某名警察且只有被控警察标记为 `cop`、初始化 `lives === 3`；**取消打洞**：`copDig` 与 `COP_DIG_*` 常量均不存在，P2 跑动不会产生任何洞口；**所有警察可互相穿越**：`guardAt` 带 / 不带 `exclude` 都返回 `null`，AI 警察能直接走过静止的 P2 警察所在格、两名警察迎面相遇互相穿过（不再卡住）；`copSwitch` 循环切换并跳过被困 / 重生中的警察、受 1.2 秒冷却限制；`copSprint` 1 秒 ×1.5 加速与 9 秒冷却；被控警察移动速度约为小偷的 0.95 倍；**3 条命**：P2 红色警察抓到 → 只扣 1 条命并从上方随机位置重生（金块保留、守卫复位到 `guardStarts`、洞口复原、1.2 秒无敌、无敌期内警察碰不到），被合拢砖块夹住同样只扣 1 条命上方重生；固定 3 条命（忽略外部传入的 `lives`）；重生点落在上方随机位置（20 次出现多个落点、`state = 'fallR'`、自然落地结束）；3 条命全部耗尽才 → `over / cop / lives`；小偷收齐金块爬到顶行 → `over / thief / escape`；无守卫关卡自动补一名守卫。
+- **警察模式**：随机成为某名警察且只有被控警察标记为 `cop`、初始化 `lives === 3`；**取消打洞**：`copDig` 与 `COP_DIG_*` 常量均不存在，P2 跑动不会产生任何洞口；**所有警察可互相穿越**：`guardAt` 带 / 不带 `exclude` 都返回 `null`，AI 警察能直接走过静止的 P2 警察所在格、两名警察迎面相遇互相穿过（不再卡住）；`copSwitch` 循环切换并跳过被困 / 重生中的警察、受 1.2 秒冷却限制；`copSprint` 2 秒 ×2 加速与 8 秒冷却；被控警察移动速度与普通 AI 警察完全一致（`PLAYER_SPEED_X × guardSpeedFactor(guards.length)`），切换任意警察都一样；**3 条命**：P2 红色警察抓到 → 只扣 1 条命并从上方随机位置重生（金块保留、守卫复位到 `guardStarts`、洞口复原、1.2 秒无敌、无敌期内警察碰不到），被合拢砖块夹住同样只扣 1 条命上方重生；固定 3 条命（忽略外部传入的 `lives`）；重生点落在上方随机位置（20 次出现多个落点、`state = 'fallR'`、自然落地结束）；3 条命全部耗尽才 → `over / cop / lives`；小偷收齐金块爬到顶行 → `over / thief / escape`；无守卫关卡自动补一名守卫。
 - **双小偷模式**：两名小偷随机出生在不同位置且不在重生层；**出生点可移动**：全部 434 关 × 4 组随机数，所有出生点均通过 `isMobileCell`（另有砖缝 / 死坑 / 普通地面的判定用例）；地面铺满宝箱（每关 ≥ 12，梯子 / 绳索补足到 48）；AI 追最近的小偷、同距追宝箱多者、不捡宝箱；被警察抓到 / 被合拢砖封住 → 掉落 1 个宝箱（`totalGold` 不变）、1 秒后从顶部平台重生（`cur[y+1][x]` 为 `#` 等实体，不悬空、不卡砖缝）、1.5 秒无敌、生命无限；**自杀重生**：`suicide(1|2)` 立刻在顶部随机可站立格重生（`duelRespawn { suicide: true }`）、不扣宝箱、1.5 秒无敌、2 秒冷却、冷却内无效、对局未开始先唤醒、死亡 / 结算后不可用、多次使用出现 3 种以上落点、不会与另一名小偷重叠；相撞时宝箱少的一方抢 1 个并互相弹开、硬直 0.28 秒（2 秒冷却，相等只弹开不抢），**硬直期间双方都不能移动也不能挖坑**，结束后恢复；P1 / P2 分别吃宝箱正确计入 `gold / score`；宝箱抢光 → `winner = 'p1' | 'p2' | 'draw'`、`reason = 'all'`；限时 90 秒到 → `reason = 'time'`；`summary()` 字段完整。
 - **隔离性**：`engine.js` 文件哈希不变（冻结单人，与 `versions/2.5/engine.js` 逐字节一致）；随机输入长跑 124 局（两种模式、每局 45 秒）无异常、无 NaN，双小偷对局抽样 87 局胜率 `{ p1: 34, p2: 49, draw: 4 }`、平均宝箱 8.3 : 9.8，无崩溃。
 

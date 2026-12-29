@@ -1032,6 +1032,82 @@ kbd {
 .support-btn { margin-top: auto; min-height: 42px; }
 .support-note { margin: 8px 0 0; font-size: 11px; color: var(--dim-2); line-height: 1.6; }
 
+/* 3.1 手柄与自定义键位 */
+.settings-pad { border-top-color: var(--blue); }
+.settings-pad h3 { color: var(--orange-bright); }
+.pad-status {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px;
+  padding: 6px 0 8px; border-bottom: 1px dashed rgba(31, 143, 255, 0.18);
+  font-size: 12px; color: #c5d5e8;
+}
+.pad-status .opt-btn { flex: 0 0 auto; white-space: nowrap; }
+.pad-dot { width: 8px; height: 8px; flex: 0 0 auto; background: #5f7390; border-radius: 50%; }
+.pad-dot.on { background: #2ee65a; box-shadow: 0 0 6px #2ee65a; }
+#padStatusText { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pad-mini { min-width: auto; padding: 5px 9px; font-size: 11px; }
+.pad-hid { border-color: #2c8fff; color: #9dd2ff; }
+.pad-hid:hover { border-color: #69b7ff; color: #fff; }
+#padStatusText.hid-on { color: #7dffad; }
+/* 手柄菜单光标：程序化 focus 不触发 :focus-visible，故用显式类绘制可见指针 */
+.pad-focus, .pad-focus:focus {
+  outline: 3px solid var(--yellow) !important;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 5px rgba(255, 214, 79, 0.22), 0 0 14px rgba(255, 214, 79, 0.45);
+  position: relative;
+  z-index: 2;
+}
+.pad-focus::before {
+  content: '▶';
+  position: absolute;
+  left: -16px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--yellow);
+  font-size: 12px;
+  text-shadow: 0 0 6px rgba(255, 214, 79, 0.85);
+  pointer-events: none;
+}
+.pad-row, .pad-edit-head {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+  gap: 8px 12px; padding: 8px 0 4px;
+}
+.pad-label { display: flex; flex-direction: column; gap: 2px; font-size: 12.5px; font-weight: 700; color: #dcebfb; letter-spacing: 0.04em; }
+.pad-label small { font-size: 10.5px; font-weight: 400; color: var(--dim-2); letter-spacing: 0.02em; }
+.pad-opts { display: flex; flex-wrap: wrap; gap: 6px; }
+.pad-opt { min-width: 72px; padding: 6px 10px; font-size: 11.5px; }
+.pad-opt.on { border-color: var(--orange); background: #1a0d05; color: var(--orange-bright); }
+.pad-opt:disabled { opacity: 0.38; cursor: not-allowed; }
+.pad-assigns { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.pad-assign { display: flex; align-items: center; gap: 6px; }
+.pad-assign b { font-family: var(--pixel); font-size: 9px; color: var(--orange); }
+.pad-tables { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 6px; }
+.pad-table { background: rgba(7, 17, 31, 0.72); border: 1px solid rgba(31, 143, 255, 0.22); padding: 8px 9px; min-width: 0; }
+.pad-table-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; padding-bottom: 5px; border-bottom: 1px dashed rgba(31, 143, 255, 0.18); }
+.pad-table-head > b { font-family: var(--pixel); font-size: 9px; color: var(--blue-bright); }
+.pad-tag { font-size: 10px; color: var(--dim); }
+.pad-tabs { margin-left: auto; display: flex; gap: 3px; }
+.pad-tabs button { padding: 3px 6px; font-size: 10px; background: #07111f; border: 1px solid #1b4a7c; color: #9db9d8; cursor: pointer; }
+.pad-tabs button.on { border-color: var(--orange); color: var(--orange-bright); }
+.pad-bind-list { display: flex; flex-direction: column; gap: 4px; }
+.pad-bind-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 11px; color: #c5d5e8; min-height: 26px; }
+.pad-bind-row > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pad-bind-btn {
+  flex: 0 0 auto; min-width: 78px; max-width: 150px; padding: 4px 6px;
+  font-family: var(--pixel); font-size: 8px; line-height: 1.3;
+  background: #0a1a2e; border: 2px solid #1e4f86; border-bottom-width: 3px; color: #e6f2ff;
+  cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.pad-bind-btn:hover { border-color: var(--blue-bright); color: #fff; }
+.pad-bind-btn.capturing { border-color: var(--orange); color: var(--orange-bright); background: #1a0d05; animation: padPulse 0.7s infinite alternate; }
+@keyframes padPulse { from { opacity: 1; } to { opacity: 0.55; } }
+.pad-capture { padding: 6px 9px; background: rgba(255, 106, 19, 0.12); border: 1px dashed var(--orange); color: var(--orange-bright); font-size: 11.5px; }
+.pad-conflict { padding: 6px 9px; background: rgba(255, 80, 60, 0.12); border: 1px dashed #ff5a4f; color: #ff9a90; font-size: 11.5px; }
+.pad-test { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 6px 0 2px; border-top: 1px dashed rgba(31, 143, 255, 0.16); font-size: 11px; color: var(--dim); }
+.pad-test b { color: #dcebfb; }
+#padTestText { color: #7df29a; font-family: monospace; overflow-wrap: anywhere; }
+.pad-note { margin: 4px 0 0; font-size: 11px; line-height: 1.65; color: var(--dim-2); }
+.pad-note kbd { font-size: 7px; padding: 2px 3px; border-width: 1px; border-bottom-width: 2px; }
+
 /* --------------------------------------------------------------------------
    支持作者 · 捐助页（3.0 定版，中英文双语）
    -------------------------------------------------------------------------- */
@@ -1455,6 +1531,13 @@ kbd {
 @media (max-width: 860px) {
   .settings-grid { grid-template-columns: 1fr; }
   .settings-meta { grid-template-columns: 1fr; }
+  .pad-tables { grid-template-columns: 1fr 1fr; }
+  .pad-table:last-child { grid-column: 1 / -1; }
+}
+@media (max-width: 640px) {
+  .pad-tables { grid-template-columns: 1fr; }
+  .pad-table:last-child { grid-column: auto; }
+  #padStatusText { flex: 1 1 100%; }
 }
 
 @media (max-width: 640px) {
@@ -1599,6 +1682,8 @@ kbd {
   .preview-title { font-size: 8px; }
   .preview-stats, .preview-best { font-size: 11px; }
   .level-grid { grid-template-columns: repeat(auto-fill, minmax(50px, 1fr)); gap: 6px; }
+  .pad-bind-row { min-height: 22px; }
+  .pad-row, .pad-edit-head { padding: 5px 0 2px; }
 }
 
 /* 手机横屏 / 极矮窗口：进一步压缩，模式条、选关网格、预览与开始按钮仍同屏可见 */
@@ -1618,6 +1703,9 @@ kbd {
   #btnPlayLevel { min-height: 32px; padding: 4px 8px; font-size: 12px; }
   #btnPlayLevel .pixel { display: none; }
   .lv-btn { height: 36px; }
+  .pad-bind-row { min-height: 20px; font-size: 10px; }
+  .pad-bind-btn { padding: 3px 5px; }
+  .pad-note { display: none; }
 }
 
 @media (orientation: landscape) and (max-height: 480px) {

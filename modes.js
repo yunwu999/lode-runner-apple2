@@ -8,9 +8,10 @@
  *      - P2 随机成为地图上的一名警察，可用 IJKL 自由移动；被 P2 操控的警察显示为红色
  *      - P2 可随时按 H 切换到下一名警察；被切换到的警察变红，原警察交还 AI
  *      - 警察之间可以互相穿越，不会互相挡路 / 卡住；警察没有挖洞能力
- *      - P2 技能：冲刺 1 秒（冷却 9 秒）
+ *      - P2 技能：冲刺 2 秒（速度 ×2，冷却 8 秒）
  *      - 任意警察抓到小偷 / 小偷被合拢砖块封住 → 扣 1 条命；还有命则从关卡上方随机位置
  *        重生并跳下；3 条命耗尽 → 警察胜；小偷收齐金块并逃到顶行 → 小偷胜
+ *      - 每关限时 90 秒；时间到仍未抓到小偷 → 场上与警察携带的全部宝箱直接归小偷并打开逃生梯，小偷需爬到顶行逃脱过关
  *
  *   2. 双小偷模式（ThiefDuelGame）
  *      - P1（白色）、P2（绿色）都是小偷，开局随机出生在可自由移动的不同位置
@@ -37,12 +38,12 @@
 
   // 警察模式
   const COP_LIVES = 3; // 小偷在警察模式下的生命数（3 条命全部耗尽才判负）
-  const COP_SPEED_FACTOR = 0.95; // 2 号玩家警察基础速度（相对小偷 4.6 格/秒）
-  const COP_SPRINT_TIME = 1.0; // 冲刺持续 1 秒
-  const COP_SPRINT_MULT = 1.5; // 冲刺期间速度倍率
-  const COP_SPRINT_CD = 9.0; // 冲刺冷却（秒）
+  const COP_SPRINT_TIME = 2.0; // 冲刺持续 2 秒
+  const COP_SPRINT_MULT = 2.0; // 冲刺期间速度倍率
+  const COP_SPRINT_CD = 8.0; // 冲刺冷却（秒）
   const COP_SWITCH_CD = 1.2; // 切换警察冷却（秒）
   const COP_INVULN_TIME = 1.2; // 小偷重生后的短暂无敌（秒）
+  const COP_TIME_LIMIT = 90; // 警察模式每关限时（秒）；到时全部宝箱归小偷并开启逃生梯
 
   // 双小偷模式
   const DUEL_TIME_LIMIT = 90; // 每回合限时（秒）
@@ -202,6 +203,8 @@
       this.copSwitchCd = 0;
       this.copSwitchCount = 0;
       this.digBuffer = null;
+      this.copTimeLeft = COP_TIME_LIMIT;
+      this.copTimeoutDone = false;
 
       // 小偷出生点
       let sx = 1;
@@ -276,7 +279,7 @@
       return true;
     }
 
-    /** 2 号玩家冲刺：1 秒内速度 ×1.5，冷却 9 秒。（警察没有挖洞能力） */
+    /** 2 号玩家冲刺：2 秒内速度 ×2，冷却 8 秒。（警察没有挖洞能力） */
     copSprint() {
       if (this.state === 'ready') this._wake();
       if (this.state !== 'playing') return false;
@@ -327,6 +330,10 @@
       if (this.state !== 'playing') return;
 
       this.time += dt;
+      if (!this.copTimeoutDone) {
+        this.copTimeLeft = Math.max(0, this.copTimeLeft - dt);
+        if (this.copTimeLeft <= 0) this._copTimeout();
+      }
       if (this.copSprintT > 0) this.copSprintT = Math.max(0, this.copSprintT - dt);
       if (this.copSprintCd > 0) this.copSprintCd = Math.max(0, this.copSprintCd - dt);
       if (this.copSwitchCd > 0) this.copSwitchCd = Math.max(0, this.copSwitchCd - dt);
@@ -353,7 +360,8 @@
         g.moving = false;
         return;
       }
-      const base = E.PLAYER_SPEED_X * COP_SPEED_FACTOR;
+      // 2P 操控的警察与普通 AI 警察使用完全一致的原始速度，仅冲刺时叠加倍率
+      const base = E.PLAYER_SPEED_X * E.guardSpeedFactor(this.guards.length);
       const speed = base * (this.copSprintT > 0 ? COP_SPRINT_MULT : 1);
       g.acc += speed * dt;
       let steps = 0;
@@ -510,6 +518,36 @@
           return;
         }
       }
+    }
+
+    /**
+     * 90 秒限时到：地图上剩余宝箱 + 所有警察身上携带的宝箱全部直接归小偷；
+     * 之后完全沿用关卡原有节奏（_checkExit() 自动开逃生梯，小偷自行逃脱过关）。
+     */
+    _copTimeout() {
+      if (this.copTimeoutDone || this.state !== 'playing') return;
+      this.copTimeoutDone = true;
+      this.copTimeLeft = 0;
+      for (let i = 0; i < this.golds.length; i++) {
+        const gold = this.golds[i];
+        if (!gold.visible) continue;
+        gold.visible = false;
+        gold.lost = false;
+        this.collected++;
+        this.score += E.SCORE_GOLD;
+      }
+      for (let i = 0; i < this.guards.length; i++) {
+        const g = this.guards[i];
+        if (!g.gold) continue;
+        const gold = g.gold;
+        g.gold = null;
+        g.goldTimer = 0;
+        gold.visible = false;
+        gold.lost = false;
+        this.collected++;
+        this.score += E.SCORE_GOLD;
+      }
+      this._checkExit();
     }
 
     _win() {
@@ -1246,7 +1284,6 @@
     CopGame,
     ThiefDuelGame,
     COP_LIVES,
-    COP_SPEED_FACTOR,
     COP_SPRINT_TIME,
     COP_SPRINT_MULT,
     COP_SPRINT_CD,

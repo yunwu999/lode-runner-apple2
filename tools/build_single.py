@@ -2,7 +2,7 @@
 """把工作区源码打包成自包含单文件离线版 lode-runner-apple2.html。
 
 用法：python tools/build_single.py
-输入：index.html、style.css、levels.js、engine.js、modes.js、render.js、audio.js、donate.js、main.js、
+输入：index.html、style.css、levels.js、engine.js、modes.js、render.js、audio.js、donate.js、hidpad.js、input.js、main.js、
       assets/fonts/PressStart2P-Regular.ttf、assets/favicon.svg
       （可选）assets/alipay-qr.png|jpg|jpeg|webp —— 存在时自动内联进 donate.js 的配置
 输出：lode-runner-apple2.html（零外部依赖，file:// 双击可玩；不含 analytics 标签）
@@ -12,7 +12,7 @@ import pathlib
 import re
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-SCRIPTS = ['levels.js', 'engine.js', 'modes.js', 'render.js', 'audio.js', 'donate.js', 'main.js']
+SCRIPTS = ['levels.js', 'engine.js', 'modes.js', 'render.js', 'audio.js', 'donate.js', 'hidpad.js', 'input.js', 'main.js']
 QR_FILES = [
     ('assets/alipay-qr.png', 'image/png'),
     ('assets/alipay-qr.jpg', 'image/jpeg'),
