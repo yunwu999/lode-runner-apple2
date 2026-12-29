@@ -1,12 +1,14 @@
 # 工作交接说明 · 淘金者 LODE RUNNER — Apple II 单屏致敬版
 
-> 生成时间：2026-12-26 23:07 (GMT+8) · 最后更新：2026-12-29 10:49 (GMT+8) · 供下一位接手的 AI 快速恢复上下文。
+> 生成时间：2026-12-26 23:07 (GMT+8) · 最后更新：2026-12-29 10:58 (GMT+8) · 供下一位接手的 AI 快速恢复上下文。
 > 工作区根目录：`D:/workboddy/2026-12-26-21-27-19/`
 > 全部沟通使用**简体中文**；技术术语、代码标识符保留原文。
 
 > **当前状态（最新，2026-12-28 15:30）**：**3.0 定版 + 真实收款信息 + 首页底部捐助链接已完成、通过全部测试并上传 GitHub Pages（现网即 3.0）。** 在 9.0.10 基础上（9.0.10：① **版权与使用声明** 根目录 `LICENSE` 中英双语；② **设置页新增版权声明卡片 + 支持作者卡片** `#ovSettings .settings-meta`；③ **支持作者捐助页 `#ovDonate`** 中英双语；④ `donate.js` 配置 + `main.js` 校验回退；⑤ `tools/build_single.py` 加入 `donate.js` 并在存在收款码时内联 data URI；⑥ 仓库 homepage 改为主站 `https://yunwu999.github.io/lode-runner-apple2/`），**本次（9.0.11）新增**：⑦ **真实收款信息**——支付宝收款码 `assets/alipay-qr.png`（582×582，105,565 字节，由用户提供的收款码海报裁切，保留二维码本体与 44px 白边、中心头像 logo）与 `donate.js` 的 `paypal: 'https://paypal.me/135817'`；捐助页现在显示真实收款码（`#qrBox.has-qr`，说明「打开支付宝「扫一扫」，捐助任意金额。」）与黄色 PayPal 按钮（`#paypalBtn`，新窗口打开，`rel="noopener noreferrer"`）；未配置 / 非法配置时仍自动回退占位；⑧ **首页最下方新增捐助入口** `#btnHomeDonate.home-donate`（「♥ 喜欢这个游戏？支持作者 · 请求捐助 / SUPPORT THE DEVELOPER」），点击 `openDonate('title')` 直达捐助页，`donateReturn = 'title'` → 返回按钮文案「返回首页」、返回按钮 / `Esc` / 遮罩均回首页；从设置页进入则 `donateReturn = 'settings'` 返回设置页。验证：`tests/modes.test.js` **42 项全过**、`tests/engine.test.js` **38 项全过**（`engine.js` 与 `versions/2.5/engine.js` 逐字节一致，SHA-256 `30a960e4…5549`）；CDP `cdp_v32.mjs`（local / single / pages / pages-single 及 `local layout` / `single layout` 4 视口）全部 ALL PASSED、`cdp_v31.mjs`（local / single / pages / pages-single）ALL PASSED、`cdp_v31_layout.mjs` 6 视口全过；旧回归全部通过 0 报错。单文件 `lode-runner-apple2.html` **844,848 字节**（含内联收款码 ~281 KB base64），已同步 `dist-surge/index.html`。详细见 **9.0.11**（9.0.10 为版权 / 捐助页 / 主站直玩上线，9.0.9 为规则调整与首页 / 选关 / 设置页重构，9.0.8 为 3.0 初版记录）。**下一版本 3.1（本地实现 + 真实蓝牙 PS5 DualSense 实测全过；⏳ 待用户确认后上传 GitHub）**：用户 2026-12-28 16:06 提出「加入手柄控制 + 1P/2P 设备分配（双手柄 / 一手柄一键盘 / 双键盘）+ 键盘与手柄键位自定义 + 集成到设置页」，2026-12-29 08:36 要求开始实现并用已连接的蓝牙 PS5 手柄测试。已按第 10 节完成：`input.js` + `tests/input.test.js`（11 项）、`hidpad.js` WebHID 免驱动适配层 + `tests/hidpad.test.js`（7 组）、设置页 `#padPanel` 控制器与键位自定义（含「连接 PS5 手柄」按钮）、`main.js` 手柄轮询与统一动作分发（原生/WebHID 去重）、`tools/build_single.py` 加 `hidpad.js` 与 `input.js`、版本号 `VER 3.1`、单文件 **898,800 字节**；`tests/engine.test.js` 38、`tests/modes.test.js` 42、`tests/input.test.js` 11、`tests/hidpad.test.js` 7 组全过，`engine.js` 逐字节仍与 2.5 一致；CDP `cdp_v33.mjs`（local / single，mock Gamepad API）与 4 视口布局 `cdp_v33_layout.mjs`、全部旧回归（3.1 版本断言副本）全过、0 报错。**真实蓝牙 PS5 DualSense 实测通过**：先以 WebHID 授权直连读取 Windows 蓝牙 `0x01/77B` 原始报告（无需 DS4Windows），打开 WebHID 后 Chrome 同步暴露原生 standard mapping 接口，去重后仅 1 只手柄；游戏内十字键 → 使角色 x=14→19、□/○ 挖坑、OPTIONS 暂停均正常，0 报错（详见 9.0.12）。**线上仍为 3.0 定版，未推送 GitHub。** 2026-12-29 09:30 追加 9.0.13：手柄菜单可见黄色光标（十字键/左摇杆上下左右空间导航）+ ○ 确认 / × 取消，UI 手柄默认配置自动迁移至 v2，单文件 902,390 字节，按用户要求未自测、留给用户实测。
 >
-> **上一版本（2.5，历史记录，GitHub Pages 现网已被 3.0 取代）**：**2.5 版最终定版并已上线 GitHub Pages**（版本号保持 `VER 2.5`，含 2.5 / 2.6 全部补充修复）——① 爬梯守卫绝不抓从梯子两侧下落 / 半路往外跳的主角：2.5 按格判定「爬梯守卫不抓不同列主角」，2.6 追加 `fallGrace = 0.28s` 与「守卫刚横迈出梯格、身体仍贴梯（`g.x±1` 为 H）时，主角下落窗口内一律不抓」；② 守卫带宝箱掉进陷阱时宝箱 **100%** 顶到守卫头顶（根因 `goldTimer === 0` 时 `_dropGoldAt` 先把金块丢进洞口），头顶也是洞口时合拢仍按已吃夹没（兼容 2.3）。线上复验（12-27 18:49）通过，最终提交 `1af8e797bf6cba7b22917b85686c899d496ecca1`。在线链接见 6.2 节；详细修复见 **第 9 节 9.0.3（2.2）/ 9.0.4（2.3）/ 9.0.5（2.4）/ 9.0.6（2.5）/ 9.0.7（2.5 收尾补充修复，已上传）**。
+> **当前最新状态（2026-12-29 10:58）：3.1 已上传 GitHub Pages，现网即 3.1**（主站 `https://yunwu999.github.io/lode-runner-apple2/`、单文件直链 `https://yunwu999.github.io/lode-runner-apple2/lode-runner-apple2.html`），提交 `b6ae1bd6fa6b80a926cef2ad831208ce4df2252f`；线上复验 `VER 3.1`、`LodeInput / LodeHidPad / LodeModes` 齐备、冲刺 `{2s, ×2, 8s}`、警察模式按 Enter 后倒计时 90 → 88.75 且状态条同步，0 报错。单人 `engine.js` 仍逐字节冻结（`30a960e4…5549`）；手柄设定冻结（○ 确认 / × 取消）；`HANDOFF.md` 已按要求保存在本地工作区。详见 **9.0.17**。
+>
+> **上一版本（2.5，历史记录，GitHub Pages 现网已被 3.0 / 3.1 取代）**：**2.5 版最终定版并已上线 GitHub Pages**（版本号保持 `VER 2.5`，含 2.5 / 2.6 全部补充修复）——① 爬梯守卫绝不抓从梯子两侧下落 / 半路往外跳的主角：2.5 按格判定「爬梯守卫不抓不同列主角」，2.6 追加 `fallGrace = 0.28s` 与「守卫刚横迈出梯格、身体仍贴梯（`g.x±1` 为 H）时，主角下落窗口内一律不抓」；② 守卫带宝箱掉进陷阱时宝箱 **100%** 顶到守卫头顶（根因 `goldTimer === 0` 时 `_dropGoldAt` 先把金块丢进洞口），头顶也是洞口时合拢仍按已吃夹没（兼容 2.3）。线上复验（12-27 18:49）通过，最终提交 `1af8e797bf6cba7b22917b85686c899d496ecca1`。在线链接见 6.2 节；详细修复见 **第 9 节 9.0.3（2.2）/ 9.0.4（2.3）/ 9.0.5（2.4）/ 9.0.6（2.5）/ 9.0.7（2.5 收尾补充修复，已上传）**。
 
 ---
 
@@ -619,7 +621,15 @@ CDP 实测：`C:/Users/jjian/AppData/Local/Temp/cdp_v22.mjs`（源码 http 版�
 - **`modes.js`**：`COP_SPRINT_TIME = 2.0`（原 1.0）、`COP_SPRINT_MULT = 2.0`（原 1.5）、`COP_SPRINT_CD = 8.0`（原 9.0）；同步更新文件头注释与 `copSprint()` 注释。**覆盖 9.0.15 中「冲刺 1.0s ×1.5、冷却 9.0s 不变」的描述**，其余警察速度 / 90 秒限时 / 手柄设定均不变，`engine.js` 仍逐字节冻结。
 - **`index.html` / `README.md`**：设置页警察模式规则改为「Space 冲刺 2 秒（速度 ×2，冷却 8 秒）」；README 键位表、规则说明、常量与测试条目同步更新。
 - **`tests/modes.test.js`**：冲刺用例更新为「冲刺 2 秒加速 2 倍，冷却 8 秒」，新增常量断言、2 倍位移断言与 2 秒结束断言；全量 38+45+12+7 通过。
-- 单文件 `lode-runner-apple2.html`、`dist-surge/index.html`、`versions/3.1/` 与 `versions/lode-runner-3.1.zip` 同步重建。线上仍为 3.0 定版，未推送 GitHub。
+- 单文件 `lode-runner-apple2.html`、`dist-surge/index.html`、`versions/3.1/` 与 `versions/lode-runner-3.1.zip` 同步重建。
+
+### 9.0.17 3.1 上传 GitHub Pages 与线上复验（2026-12-29 10:58）
+
+> 用户原话：「可以把这个版本上传到 GitHub，然后分享到那个 GitHub 的仓库里头，日志什么的也正常更新一下，然后最后把 handoff 文件保存在本地。」
+
+- **上传**：用 `C:/Users/jjian/AppData/Local/Temp/gh_push_v31.cjs`（GitHub Git Data API + `C:/Users/jjian/Desktop/.gh_pat`）推送 `yunwu999/lode-runner-apple2` 的 `main` 分支，共 24 个文件（含 3.1 新增 `input.js`、`hidpad.js`、`tests/input.test.js`、`tests/hidpad.test.js` 与 `.nojekyll`），提交 `b6ae1bd6fa6b80a926cef2ad831208ce4df2252f`。仓库 homepage 保持主站 `https://yunwu999.github.io/lode-runner-apple2/`，description 更新为 3.1。
+- **Pages 与线上复验**：`pages status: built`，CDP 核验主站与单文件直链 `https://yunwu999.github.io/lode-runner-apple2/lode-runner-apple2.html` 均为 `VER 3.1`、设置页含「连接 PS5 手柄」按钮与「Space 冲刺 2 秒（速度 ×2，冷却 8 秒）」、`window.LodeInput / LodeHidPad / LodeModes` 齐备、冲刺常量 `{t:2, m:2, cd:8}`，0 控制台报错；线上警察模式 `ready → 按 Enter → playing`，倒计时 `90 → 88.75`、状态条 `01:29` 同步。
+- **日志与本地 handoff**：`.workbuddy-ai/memory/2026-12-29.md` 补齐 9.0.15 / 9.0.16 / 9.0.17；本地 `HANDOFF.md`（工作区根目录）与 `versions/3.1/HANDOFF.md` 保持最新，并同步到远端仓库。
 
 ---
 
